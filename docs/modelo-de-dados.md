@@ -1,0 +1,242 @@
+# LASTRO
+### Modelo de dados
+
+`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.1`
+
+---
+
+## 01 | Como o modelo deve ser lido
+
+O modelo separa aquilo que uma fonte observou da identidade do ativo, da avaliação feita pelo Lastro e da decisão tomada pelo analista.
+
+Essa separação é necessária para preservar o histórico. Uma observação não será alterada para refletir uma coleta posterior, e uma decisão corrigida não apagará a decisão anterior.
+
+Os nomes abaixo representam o modelo conceitual inicial. Tipos SQL, nulabilidade e nomes definitivos de colunas serão consolidados durante a implementação e nas migrações.
+
+## 02 | Fontes e importações
+
+### `DataSource`
+
+Representa uma ferramenta ou origem de dados cadastrada.
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `name` | Nome da fonte |
+| `source_type` | Categoria da fonte |
+| `description` | Descrição opcional |
+| `created_at` | Data de cadastro |
+
+### `ImportBatch`
+
+Representa o recebimento e processamento de um arquivo.
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `data_source_id` | Fonte de origem |
+| `scan_execution_id` | Execução relacionada, quando existir |
+| `filename` | Nome recebido |
+| `file_hash` | SHA-256 do conteúdo |
+| `status` | Estado do processamento |
+| `total_records` | Registros identificados |
+| `processed_records` | Registros aceitos |
+| `error_details` | Detalhes das rejeições |
+| `imported_at` | Data da importação |
+
+Uma importação poderá existir sem execução de varredura, como no caso de uma exportação de inventário.
+
+### `ScanExecution`
+
+Representa uma execução de coleta ou varredura.
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `data_source_id` | Fonte responsável |
+| `started_at` | Início da execução |
+| `finished_at` | Término, quando conhecido |
+| `status` | `COMPLETED`, `PARTIAL` ou `FAILED` |
+| `scope` | Escopo registrado |
+| `created_at` | Data de registro |
+
+Uma execução poderá estar relacionada a uma ou mais importações. A representação detalhada do escopo ainda será definida; até lá, comparações de ausência deverão ser conservadoras.
+
+## 03 | Ativos e observações
+
+### `Asset`
+
+Representa um ativo acompanhado pelo Lastro. Não deve ser criado automaticamente para cada registro recebido.
+
+Campos iniciais previstos: `id`, `display_name`, `created_at` e `updated_at`. Os atributos técnicos observados não serão tratados como valores permanentes do ativo sem considerar sua origem e temporalidade.
+
+### `AssetObservation`
+
+Representa o que uma fonte informou sobre um equipamento em determinado momento.
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `data_source_id` | Fonte |
+| `import_batch_id` | Importação de origem |
+| `scan_execution_id` | Execução relacionada, quando existir |
+| `source_record_id` | Identificador do registro na fonte, quando existir |
+| `hostname` | Hostname normalizado |
+| `ip_address` | IP normalizado |
+| `mac_address` | MAC normalizado |
+| `operating_system` | Sistema operacional normalizado |
+| `raw_data` | Conteúdo original |
+| `observed_at` | Momento da observação |
+| `created_at` | Momento do armazenamento |
+
+O identificador de registro da fonte deverá ser único dentro do contexto daquela fonte, não globalmente. Quando não existir, poderá ser calculado um fingerprint de deduplicação baseado nos dados normalizados e no contexto da coleta.
+
+O fingerprint de importação não representa a identidade do ativo.
+
+### `ReconciliationDecision`
+
+Registra a decisão humana de associação entre uma observação e um ativo.
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `observation_id` | Observação avaliada |
+| `asset_id` | Ativo candidato |
+| `status` | `PENDING`, `CONFIRMED` ou `REJECTED` |
+| `justification` | Motivo da decisão |
+| `decided_at` | Data da decisão |
+| `superseded_by_id` | Decisão que substituiu esta, quando existir |
+
+A classificação automática da correspondência (`CONFIRMED`, `PROBABLE` ou `CONFLICTING`) não será armazenada como se fosse a decisão humana. São conceitos distintos e deverão permanecer separados no modelo.
+
+Uma observação poderá não ter associação confirmada. Uma associação confirmada e vigente deverá ser única por observação. O PostgreSQL deverá proteger essa regra por índice único parcial ou mecanismo equivalente.
+
+A substituição de uma decisão deverá ocorrer em uma transação. Referências a si própria e ciclos em `superseded_by_id` deverão ser impedidos.
+
+## 04 | Vulnerabilidades
+
+### `Vulnerability`
+
+Representa a vulnerabilidade identificada, preferencialmente por CVE quando disponível.
+
+Campos previstos: `id`, `cve_id`, `description`, `cvss_version`, `cvss_score`, `severity`, `source` e `updated_at`.
+
+O identificador CVE deverá ser único quando informado. Registros sem CVE precisarão de uma estratégia de identificação própria, ainda a ser definida conforme os formatos de origem.
+
+### `VulnerabilityOccurrence`
+
+Representa uma detecção específica de uma vulnerabilidade.
+
+Campos previstos: `id`, `vulnerability_id`, `asset_observation_id`, `scan_execution_id`, `detected_at` e dados específicos da detecção.
+
+Cada detecção deverá permanecer preservada. Uma nova varredura não deverá sobrescrever uma ocorrência anterior.
+
+A relação com a execução poderá ser opcional quando a origem não fornecer esse contexto.
+
+## 05 | Ocorrências e investigações
+
+### `Finding`
+
+Representa uma divergência que merece acompanhamento.
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `type` | Tipo da ocorrência |
+| `status` | Estado atual |
+| `confidence` | Confiança dos indícios |
+| `description` | Descrição |
+| `identity_key` | Chave estável de identificação |
+| `recurrence_of_id` | Ocorrência anterior relacionada |
+| `detected_at` | Primeira detecção |
+| `resolved_at` | Data de resolução |
+
+A `identity_key` deverá ser formada a partir do tipo e dos elementos estáveis envolvidos, não apenas do texto descritivo.
+
+### `FindingObservation`
+
+Relaciona uma ocorrência às observações que sustentam sua identificação. Deverá incluir `finding_id`, `observation_id` e `evidence_role`.
+
+Uma ocorrência poderá reunir várias observações, e uma observação poderá servir de evidência para ocorrências diferentes.
+
+### `FindingStatusHistory`
+
+Registra cada transição de estado, com `finding_id`, `previous_status`, `new_status`, `justification` e `changed_at`.
+
+### `Investigation`
+
+Representa uma análise conduzida pelo analista.
+
+Campos previstos: `id`, `title`, `status`, `notes`, `created_at` e `updated_at`.
+
+### `InvestigationFinding`
+
+Relaciona investigações e ocorrências. A relação é muitos-para-muitos: uma investigação poderá reunir várias ocorrências, e uma ocorrência poderá participar de investigações diferentes.
+
+## 06 | Remediação
+
+### `RemediationRecord`
+
+Registra uma correção declarada para uma vulnerabilidade em um ativo.
+
+Campos previstos: `id`, `asset_id`, `vulnerability_id`, `status`, `description`, `created_at`, `updated_at` e `validated_at`.
+
+Estados: `DECLARED`, `IN_VALIDATION`, `VALIDATED` e `REJECTED`.
+
+### `RemediationEvidence`
+
+Relaciona uma remediação às observações utilizadas como evidência. Deverá conter `remediation_record_id`, `observation_id`, `evidence_role` e `created_at`.
+
+### `RemediationStatusHistory`
+
+Preserva as transições de estado da remediação por meio de `remediation_record_id`, `previous_status`, `new_status`, `justification` e `changed_at`.
+
+Uma vulnerabilidade detectada novamente após remediação validada deverá gerar nova ocorrência, sem apagar o registro anterior.
+
+## 07 | Relações principais
+
+```mermaid
+erDiagram
+    DATA_SOURCE ||--o{ IMPORT_BATCH : origina
+    DATA_SOURCE ||--o{ SCAN_EXECUTION : executa
+    SCAN_EXECUTION ||--o{ IMPORT_BATCH : agrupa
+    IMPORT_BATCH ||--o{ ASSET_OBSERVATION : recebe
+    DATA_SOURCE ||--o{ ASSET_OBSERVATION : informa
+    ASSET_OBSERVATION ||--o{ RECONCILIATION_DECISION : avaliada
+    ASSET ||--o{ RECONCILIATION_DECISION : candidata
+    ASSET_OBSERVATION ||--o{ VULNERABILITY_OCCURRENCE : registra
+    VULNERABILITY ||--o{ VULNERABILITY_OCCURRENCE : identificada
+    SCAN_EXECUTION ||--o{ VULNERABILITY_OCCURRENCE : detecta
+    FINDING ||--o{ FINDING_OBSERVATION : possui
+    ASSET_OBSERVATION ||--o{ FINDING_OBSERVATION : evidencia
+    FINDING ||--o{ FINDING_STATUS_HISTORY : registra
+    INVESTIGATION ||--o{ INVESTIGATION_FINDING : reúne
+    FINDING ||--o{ INVESTIGATION_FINDING : participa
+    ASSET ||--o{ REMEDIATION_RECORD : recebe
+    VULNERABILITY ||--o{ REMEDIATION_RECORD : trata
+    REMEDIATION_RECORD ||--o{ REMEDIATION_EVIDENCE : reúne
+    ASSET_OBSERVATION ||--o{ REMEDIATION_EVIDENCE : comprova
+    REMEDIATION_RECORD ||--o{ REMEDIATION_STATUS_HISTORY : registra
+```
+
+O diagrama representa relações conceituais. Cardinalidades opcionais e restrições específicas serão refinadas na migração inicial.
+
+## 08 | Integridade e preservação
+
+- Chaves estrangeiras para relações entre registros
+- Identificador de origem único dentro da fonte, quando fornecido
+- No máximo uma associação confirmada e vigente por observação
+- Histórico de decisões e transições preservado
+- Reimportação idempotente
+- Observações originais não sobrescritas por coletas posteriores
+- Exclusões restritas quando comprometerem evidências ou histórico
+
+As restrições deverão refletir regras reais do domínio. Não serão adicionadas apenas para tornar o esquema aparentemente mais rígido.
+
+## 09 | Pontos a fechar durante a implementação
+
+A estrutura detalhada de `scope`, a identificação de vulnerabilidades sem CVE, os atributos estáveis de `Asset` e a estratégia exata de fingerprint ainda dependem dos formatos reais de entrada. Essas decisões não deverão ser resolvidas por suposição.
+
+---
+
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.1</sub>
