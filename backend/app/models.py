@@ -8,12 +8,14 @@ from typing import Any
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Column,
     DateTime,
     Enum as SAEnum,
     ForeignKey,
     Index,
     Integer,
     String,
+    Table,
     Uuid,
     func,
     text,
@@ -50,6 +52,40 @@ class ReconciliationDecisionStatus(str, enum.Enum):
     PENDING = "pending"
     CONFIRMED = "confirmed"
     REJECTED = "rejected"
+
+
+class FindingType(str, enum.Enum):
+    ASSET_NOT_IN_INVENTORY = "asset_not_in_inventory"
+    ASSET_IDENTITY_CONFLICT = "asset_identity_conflict"
+    ASSET_ATTRIBUTE_CHANGED = "asset_attribute_changed"
+    ASSET_NOT_OBSERVED = "asset_not_observed"
+    POSSIBLE_DUPLICATE_ASSET = "possible_duplicate_asset"
+    VULNERABILITY_STILL_PRESENT = "vulnerability_still_present"
+    VULNERABILITY_NOT_OBSERVED = "vulnerability_not_observed"
+
+
+class FindingStatus(str, enum.Enum):
+    OPEN = "open"
+    RESOLVED = "resolved"
+    DISMISSED = "dismissed"
+
+
+finding_observations = Table(
+    "finding_observations",
+    Base.metadata,
+    Column(
+        "finding_id",
+        Uuid(as_uuid=True),
+        ForeignKey("findings.id", ondelete="RESTRICT"),
+        primary_key=True,
+    ),
+    Column(
+        "observation_id",
+        Uuid(as_uuid=True),
+        ForeignKey("asset_observations.id", ondelete="RESTRICT"),
+        primary_key=True,
+    ),
+)
 
 
 class DataSource(Base):
@@ -289,6 +325,10 @@ class AssetObservation(Base):
     reconciliation_decisions: Mapped[list[ReconciliationDecision]] = relationship(
         back_populates="observation",
     )
+    findings: Mapped[list[Finding]] = relationship(
+        secondary=finding_observations,
+        back_populates="observations",
+    )
 
 
 class ReconciliationDecision(Base):
@@ -356,4 +396,98 @@ class ReconciliationDecision(Base):
     supersedes: Mapped[list[ReconciliationDecision]] = relationship(
         foreign_keys=[superseded_by_id],
         back_populates="superseded_by",
+    )
+
+
+class Finding(Base):
+    __tablename__ = "findings"
+    __table_args__ = (
+        CheckConstraint(
+            """
+            (status = 'open' AND resolved_at IS NULL AND dismissed_at IS NULL)
+            OR (status = 'resolved' AND resolved_at IS NOT NULL AND dismissed_at IS NULL)
+            OR (status = 'dismissed' AND resolved_at IS NULL AND dismissed_at IS NOT NULL)
+            """,
+            name="status_timestamps",
+        ),
+        CheckConstraint(
+            "recurrence_of_id IS NULL OR recurrence_of_id <> id",
+            name="not_own_recurrence",
+        ),
+        Index(
+            "uq_findings_open_identity_key",
+            "identity_key",
+            unique=True,
+            postgresql_where=text("status = 'open'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    finding_type: Mapped[FindingType] = mapped_column(
+        SAEnum(
+            FindingType,
+            name="finding_type",
+            values_callable=lambda values: [item.value for item in values],
+        ),
+        nullable=False,
+    )
+    status: Mapped[FindingStatus] = mapped_column(
+        SAEnum(
+            FindingStatus,
+            name="finding_status",
+            values_callable=lambda values: [item.value for item in values],
+        ),
+        default=FindingStatus.OPEN,
+        nullable=False,
+    )
+    identity_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str] = mapped_column(String(2000), nullable=False)
+    first_detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    last_detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+    )
+    dismissed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+    )
+    recurrence_of_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("findings.id", ondelete="RESTRICT"),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    observations: Mapped[list[AssetObservation]] = relationship(
+        secondary=finding_observations,
+        back_populates="findings",
+    )
+    recurrence_of: Mapped[Finding | None] = relationship(
+        remote_side="Finding.id",
+        foreign_keys=[recurrence_of_id],
+        back_populates="recurrences",
+    )
+    recurrences: Mapped[list[Finding]] = relationship(
+        foreign_keys=[recurrence_of_id],
+        back_populates="recurrence_of",
     )
