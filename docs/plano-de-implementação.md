@@ -1,102 +1,122 @@
 # LASTRO
 ### Plano de implementação
 
-`DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.1`
+`DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.2`
 
 ---
 
 ## 01 | Ordem de construção
 
-O desenvolvimento seguirá as dependências do domínio. A primeira entrega não precisa cobrir todos os formatos ou integrações, mas precisa preservar corretamente a origem dos dados e as relações históricas desde o início.
+O desenvolvimento seguirá as dependências do domínio. A primeira entrega não precisa cobrir todos os formatos ou integrações, mas precisa preservar corretamente a origem dos dados e as relações históricas desde o início. As marcações indicam o que já foi implementado no back-end; uma etapa só será considerada concluída quando todos os itens previstos estiverem prontos.
 
 ## 02 | Etapas
 
 ### Etapa 1 | Ambiente e estrutura
 
-- Configuração do Docker Compose
-- PostgreSQL local
-- Aplicação FastAPI
-- Interface React, TypeScript e Vite
-- Configuração de testes
-- Variáveis de ambiente e exemplos de configuração
-- Health check da API
+- [x] Configuração do Docker Compose
+- [x] PostgreSQL local
+- [x] Aplicação FastAPI
+- [ ] Interface React, TypeScript e Vite
+- [x] Configuração de testes
+- [x] Variáveis de ambiente e exemplos de configuração
+- [x] Health check da API
 
 **Saída esperada:** ambiente local reproduzível e estrutura mínima executável.
 
+**Estado:** parcial. O back-end e o banco estão executáveis localmente. A interface ainda não foi iniciada.
+
 ### Etapa 2 | Persistência e fontes
 
-- SQLAlchemy e Alembic
-- Cadastro de fontes de dados
-- Entidades de importação e execução de varredura
-- Restrições de integridade iniciais
-- Testes de migração e persistência
+- [x] SQLAlchemy e Alembic
+- [x] Modelos de fontes de dados
+- [x] Entidades de importação e execução de varredura
+- [x] Restrições de integridade iniciais
+- [x] Testes dos modelos e das migrações implementadas
 
 **Saída esperada:** base persistente pronta para receber dados com procedência.
 
+**Estado:** estrutura inicial concluída. O fluxo de importação ainda não está implementado.
+
 ### Etapa 3 | Importação
 
-- Leitura de CSV e JSON nos formatos escolhidos
-- Validação de estrutura e campos
-- Cálculo de SHA-256
-- Preservação do conteúdo original
-- Normalização dos campos conhecidos
-- Registro de rejeições
-- Idempotência e distinção entre nova coleta e reimportação
+- [ ] Leitura de CSV e JSON nos formatos escolhidos
+- [ ] Validação de estrutura e campos
+- [ ] Cálculo de SHA-256 no fluxo de importação
+- [ ] Preservação do conteúdo original durante o processamento
+- [ ] Normalização dos campos conhecidos
+- [ ] Registro de rejeições
+- [ ] Idempotência e distinção entre nova coleta e reimportação
 
 **Saída esperada:** importação reproduzível, com resultado consultável e sem duplicação indevida.
 
+**Estado:** pendente. Os modelos de importação existem, mas o processamento dos arquivos ainda precisa ser desenvolvido.
+
 ### Etapa 4 | Ativos e reconciliação
 
-- Registro de ativos
-- Armazenamento de observações
-- Avaliação de correspondências
-- Decisões manuais
-- Histórico de decisões
-- Proteção contra múltiplas associações confirmadas vigentes
+- [x] Modelos de ativos e observações
+- [ ] Avaliação automática de correspondências
+- [x] Modelo de decisões manuais
+- [x] Histórico de decisões
+- [x] Proteção contra múltiplas associações confirmadas vigentes
+- [ ] Fluxo de substituição de decisão na aplicação
 
 **Saída esperada:** analista consegue examinar e decidir associações sem perder observações anteriores.
 
+**Estado:** estrutura de dados e integridade inicial concluídas. A lógica de reconciliação e os fluxos de uso ainda estão pendentes.
+
 ### Etapa 5 | Ocorrências
 
-- Regras iniciais de identificação
-- Chaves estáveis de ocorrência
-- Associação de observações como evidências
-- Estados e histórico de transições
-- Tratamento de recorrência
+- [x] Modelo de findings
+- [x] Chaves estáveis de identificação
+- [x] Associação de observações como evidências
+- [x] Estados `OPEN`, `RESOLVED` e `DISMISSED`
+- [x] Relação com finding anterior em caso de recorrência
+- [ ] Regras automáticas de identificação
+- [ ] Histórico de transições
 
 **Saída esperada:** divergências podem ser acompanhadas sem gerar duplicatas a cada coleta.
 
+**Estado:** modelo e restrições iniciais concluídos. A identificação automática e a operação dos findings ainda estão pendentes.
+
 ### Etapa 6 | Investigações
 
-- Criação e atualização de investigações
-- Associação de ocorrências
-- Consulta da origem das evidências
-- Histórico e anotações
-- Interface de análise
+- [ ] Criação e atualização de investigações
+- [ ] Associação de findings
+- [ ] Consulta da origem das evidências
+- [ ] Histórico e anotações
+- [ ] Interface de análise
 
 **Saída esperada:** uma investigação permite percorrer os registros que sustentam uma conclusão.
 
+**Estado:** planejado. Essas entidades ainda não possuem modelos ou migrações no back-end atual.
+
 ### Etapa 7 | Vulnerabilidades e remediação
 
-- Cadastro de vulnerabilidades
-- Registro de detecções
-- Relação com observações e execuções
-- Ciclo de remediação
-- Evidências e histórico de validação
-- Consulta complementar ao NVD, se viável
+- [x] Modelo de vulnerabilidades
+- [x] Identificação única por CVE quando informado
+- [x] Validação da pontuação CVSS
+- [x] Modelo de ocorrências relacionado a observações e execuções
+- [ ] Importação de relatórios de scanners
+- [ ] Ciclo de remediação
+- [ ] Evidências e histórico de validação
+- [ ] Consulta complementar ao NVD, se viável
 
 **Saída esperada:** detecções e correções permanecem rastreáveis ao longo de coletas.
 
+**Estado:** modelos, migração e testes concluídos. A entrada de dados, a remediação e os fluxos de consulta ainda estão pendentes.
+
 ### Etapa 8 | Revisão e demonstração
 
-- Testes integrados
-- Revisão de integridade histórica
-- Dados fictícios identificados como demonstração
-- Tratamento de erros
-- Documentação de execução
-- Revisão visual e de acessibilidade básica
+- [ ] Testes integrados
+- [ ] Revisão de integridade histórica
+- [ ] Dados fictícios identificados como demonstração
+- [ ] Tratamento de erros
+- [ ] Documentação de execução
+- [ ] Revisão visual e de acessibilidade básica
 
 **Saída esperada:** versão demonstrável com fluxo completo e limitações conhecidas.
+
+**Estado:** pendente.
 
 ## 03 | Critérios para avançar
 
@@ -122,4 +142,4 @@ A ordem poderá ser ajustada quando testes com dados reais revelarem dependênci
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | PLANO DE IMPLEMENTAÇÃO | 0.1</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | PLANO DE IMPLEMENTAÇÃO | 0.2</sub>

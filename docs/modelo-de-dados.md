@@ -1,7 +1,7 @@
 # LASTRO
 ### Modelo de dados
 
-`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.1`
+`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.2`
 
 ---
 
@@ -11,7 +11,7 @@ O modelo separa aquilo que uma fonte observou da identidade do ativo, da avalia�
 
 Essa separação é necessária para preservar o histórico. Uma observação não será alterada para refletir uma coleta posterior, e uma decisão corrigida não apagará a decisão anterior.
 
-Os nomes abaixo representam o modelo conceitual inicial. Tipos SQL, nulabilidade e nomes definitivos de colunas serão consolidados durante a implementação e nas migrações.
+As entidades e os campos descritos abaixo refletem os modelos já criados no back-end e as estruturas ainda previstas. As partes planejadas estão identificadas no próprio documento.
 
 ## 02 | Fontes e importações
 
@@ -68,7 +68,7 @@ Uma execução poderá estar relacionada a uma ou mais importações. A represen
 
 Representa um ativo acompanhado pelo Lastro. Não deve ser criado automaticamente para cada registro recebido.
 
-Campos iniciais previstos: `id`, `display_name`, `created_at` e `updated_at`. Os atributos técnicos observados não serão tratados como valores permanentes do ativo sem considerar sua origem e temporalidade.
+Campos atuais: `id`, `label`, `notes`, `created_at` e `updated_at`. Os atributos técnicos observados não serão tratados como valores permanentes do ativo sem considerar sua origem e temporalidade.
 
 ### `AssetObservation`
 
@@ -79,8 +79,8 @@ Representa o que uma fonte informou sobre um equipamento em determinado momento.
 | `id` | Identificador |
 | `data_source_id` | Fonte |
 | `import_batch_id` | Importação de origem |
-| `scan_execution_id` | Execução relacionada, quando existir |
 | `source_record_id` | Identificador do registro na fonte, quando existir |
+| `record_fingerprint` | Identificador calculado para apoiar a deduplicação |
 | `hostname` | Hostname normalizado |
 | `ip_address` | IP normalizado |
 | `mac_address` | MAC normalizado |
@@ -119,19 +119,17 @@ A substituição de uma decisão deverá ocorrer em uma transação. Referência
 
 Representa a vulnerabilidade identificada, preferencialmente por CVE quando disponível.
 
-Campos previstos: `id`, `cve_id`, `description`, `cvss_version`, `cvss_score`, `severity`, `source` e `updated_at`.
+Campos atuais: `id`, `cve_id`, `description`, `cvss_version`, `cvss_score`, `severity`, `source` e `updated_at`. `source` é obrigatório. A pontuação CVSS é armazenada como valor decimal e aceita valores entre 0 e 10.
 
-O identificador CVE deverá ser único quando informado. Registros sem CVE precisarão de uma estratégia de identificação própria, ainda a ser definida conforme os formatos de origem.
+O identificador CVE é único quando informado. Registros sem CVE podem existir; uma estratégia própria de identificação dependerá dos formatos de origem.
 
 ### `VulnerabilityOccurrence`
 
 Representa uma detecção específica de uma vulnerabilidade.
 
-Campos previstos: `id`, `vulnerability_id`, `asset_observation_id`, `scan_execution_id`, `detected_at` e dados específicos da detecção.
+Campos atuais: `id`, `vulnerability_id`, `asset_observation_id`, `scan_execution_id` e `detected_at`. `scan_execution_id` é opcional quando a ocorrência não estiver relacionada a uma execução registrada.
 
-Cada detecção deverá permanecer preservada. Uma nova varredura não deverá sobrescrever uma ocorrência anterior.
-
-A relação com a execução poderá ser opcional quando a origem não fornecer esse contexto.
+Cada detecção permanece preservada. Uma nova varredura não deverá sobrescrever uma ocorrência anterior.
 
 ## 05 | Ocorrências e investigações
 
@@ -142,42 +140,44 @@ Representa uma divergência que merece acompanhamento.
 | Campo | Descrição |
 |---|---|
 | `id` | Identificador |
-| `type` | Tipo da ocorrência |
-| `status` | Estado atual |
-| `confidence` | Confiança dos indícios |
-| `description` | Descrição |
+| `finding_type` | Tipo da ocorrência |
+| `status` | Estado atual: `OPEN`, `RESOLVED` ou `DISMISSED` |
 | `identity_key` | Chave estável de identificação |
-| `recurrence_of_id` | Ocorrência anterior relacionada |
-| `detected_at` | Primeira detecção |
+| `title` | Título |
+| `description` | Descrição |
+| `first_detected_at` | Primeira detecção |
+| `last_detected_at` | Detecção mais recente |
 | `resolved_at` | Data de resolução |
+| `dismissed_at` | Data em que foi descartada |
+| `recurrence_of_id` | Finding anterior relacionado, quando existir |
+| `created_at` | Data de criação do registro |
+| `updated_at` | Data da última atualização |
 
-A `identity_key` deverá ser formada a partir do tipo e dos elementos estáveis envolvidos, não apenas do texto descritivo.
+A `identity_key` é formada a partir do tipo e dos elementos estáveis envolvidos, não apenas do texto descritivo. O modelo atual não possui um campo `confidence`.
 
-### `FindingObservation`
+### `finding_observations`
 
-Relaciona uma ocorrência às observações que sustentam sua identificação. Deverá incluir `finding_id`, `observation_id` e `evidence_role`.
+Tabela de associação entre findings e observações. Relaciona `finding_id` e `observation_id`.
 
-Uma ocorrência poderá reunir várias observações, e uma observação poderá servir de evidência para ocorrências diferentes.
+Um finding poderá reunir várias observações, e uma observação poderá servir de evidência para findings diferentes. Essa associação não possui o campo `evidence_role`.
 
-### `FindingStatusHistory`
-
-Registra cada transição de estado, com `finding_id`, `previous_status`, `new_status`, `justification` e `changed_at`.
+O modelo atual não possui uma tabela `FindingStatusHistory`. O histórico de transições de findings ainda não foi implementado.
 
 ### `Investigation`
 
 Representa uma análise conduzida pelo analista.
 
-Campos previstos: `id`, `title`, `status`, `notes`, `created_at` e `updated_at`.
+Campos previstos: `id`, `title`, `status`, `notes`, `created_at` e `updated_at`. Essa entidade ainda não possui modelo ou migração no back-end.
 
 ### `InvestigationFinding`
 
-Relaciona investigações e ocorrências. A relação é muitos-para-muitos: uma investigação poderá reunir várias ocorrências, e uma ocorrência poderá participar de investigações diferentes.
+Relaciona investigações e findings. A relação é muitos-para-muitos: uma investigação poderá reunir vários findings, e um finding poderá participar de investigações diferentes. Essa relação ainda está planejada.
 
 ## 06 | Remediação
 
 ### `RemediationRecord`
 
-Registra uma correção declarada para uma vulnerabilidade em um ativo.
+Registra uma correção declarada para uma vulnerabilidade em um ativo. Essa entidade ainda não possui modelo ou migração no back-end.
 
 Campos previstos: `id`, `asset_id`, `vulnerability_id`, `status`, `description`, `created_at`, `updated_at` e `validated_at`.
 
@@ -185,15 +185,17 @@ Estados: `DECLARED`, `IN_VALIDATION`, `VALIDATED` e `REJECTED`.
 
 ### `RemediationEvidence`
 
-Relaciona uma remediação às observações utilizadas como evidência. Deverá conter `remediation_record_id`, `observation_id`, `evidence_role` e `created_at`.
+Relaciona uma remediação às observações utilizadas como evidência. Essa relação ainda está planejada. Deverá conter `remediation_record_id`, `observation_id`, `evidence_role` e `created_at`.
 
 ### `RemediationStatusHistory`
 
-Preserva as transições de estado da remediação por meio de `remediation_record_id`, `previous_status`, `new_status`, `justification` e `changed_at`.
+Preserva as transições de estado da remediação por meio de `remediation_record_id`, `previous_status`, `new_status`, `justification` e `changed_at`. Essa entidade ainda está planejada.
 
 Uma vulnerabilidade detectada novamente após remediação validada deverá gerar nova ocorrência, sem apagar o registro anterior.
 
 ## 07 | Relações principais
+
+As relações abaixo mostram as entidades que já possuem modelos no back-end.
 
 ```mermaid
 erDiagram
@@ -207,9 +209,14 @@ erDiagram
     ASSET_OBSERVATION ||--o{ VULNERABILITY_OCCURRENCE : registra
     VULNERABILITY ||--o{ VULNERABILITY_OCCURRENCE : identificada
     SCAN_EXECUTION ||--o{ VULNERABILITY_OCCURRENCE : detecta
-    FINDING ||--o{ FINDING_OBSERVATION : possui
-    ASSET_OBSERVATION ||--o{ FINDING_OBSERVATION : evidencia
-    FINDING ||--o{ FINDING_STATUS_HISTORY : registra
+    FINDING ||--o{ FINDING_OBSERVATIONS : possui
+    ASSET_OBSERVATION ||--o{ FINDING_OBSERVATIONS : evidencia
+```
+
+As entidades de investigação e remediação ainda previstas estão representadas separadamente.
+
+```mermaid
+erDiagram
     INVESTIGATION ||--o{ INVESTIGATION_FINDING : reúne
     FINDING ||--o{ INVESTIGATION_FINDING : participa
     ASSET ||--o{ REMEDIATION_RECORD : recebe
@@ -219,14 +226,14 @@ erDiagram
     REMEDIATION_RECORD ||--o{ REMEDIATION_STATUS_HISTORY : registra
 ```
 
-O diagrama representa relações conceituais. Cardinalidades opcionais e restrições específicas serão refinadas na migração inicial.
+O primeiro diagrama mostra as relações já modeladas. O segundo reúne as relações ainda previstas. Cardinalidades opcionais e restrições específicas permanecem definidas pelos modelos e pelas migrações.
 
 ## 08 | Integridade e preservação
 
 - Chaves estrangeiras para relações entre registros
 - Identificador de origem único dentro da fonte, quando fornecido
 - No máximo uma associação confirmada e vigente por observação
-- Histórico de decisões e transições preservado
+- Histórico de decisões preservado; históricos de transição de findings e remediações ainda planejados
 - Reimportação idempotente
 - Observações originais não sobrescritas por coletas posteriores
 - Exclusões restritas quando comprometerem evidências ou histórico
@@ -239,4 +246,4 @@ A estrutura detalhada de `scope`, a identificação de vulnerabilidades sem CVE,
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.1</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.2</sub>
