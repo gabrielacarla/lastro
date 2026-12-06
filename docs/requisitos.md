@@ -3,7 +3,7 @@
 
 > O registro mostra o que foi encontrado. O histórico ajuda a entender o que aconteceu.
 
-`DOCUMENTAÇÃO` | `REQUISITOS` | `VERSÃO 0.1`
+`DOCUMENTAÇÃO` | `REQUISITOS` | `VERSÃO 0.2`
 
 ---
 
@@ -114,21 +114,19 @@ O Lastro deverá identificar divergências relevantes sem transformar qualquer m
 | `VULNERABILITY_STILL_PRESENT` | Vulnerabilidade encontrada após correção declarada |
 | `VULNERABILITY_NOT_OBSERVED` | Vulnerabilidade não encontrada em coleta com cobertura adequada |
 
-Uma ocorrência deverá manter seu tipo, descrição, confiança, chave de identificação e datas de detecção e resolução.
+Um finding deverá manter seu tipo, descrição, chave de identificação e datas de detecção e resolução. A avaliação dos indícios deverá considerar o grau de confiança, sem tratá-lo como um campo já existente no modelo atual.
 
-A confiança e o estado de acompanhamento são informações diferentes. A primeira representa a força dos indícios; o segundo representa o andamento da análise.
+Os estados implementados para findings são `OPEN`, `RESOLVED` e `DISMISSED`. O modelo atual não possui estados intermediários de investigação ou confirmação.
 
 | Estado | Uso |
 |---|---|
 | `OPEN` | Aguardando análise |
-| `INVESTIGATING` | Em investigação |
-| `CONFIRMED` | Problema confirmado |
-| `FALSE_POSITIVE` | Identificação descartada |
 | `RESOLVED` | Problema resolvido |
+| `DISMISSED` | Identificação descartada |
 
 A mesma divergência não deverá gerar uma ocorrência duplicada a cada nova importação. Enquanto permanecer em aberto, novas evidências deverão ser associadas ao registro existente.
 
-Se o problema reaparecer depois de resolvido, uma nova ocorrência poderá ser criada e relacionada à anterior por meio de `recurrence_of_id`.
+Se o problema reaparecer depois de resolvido ou descartado, um novo finding poderá ser criado e relacionado ao anterior por meio de `recurrence_of_id`.
 
 ### 3.1 | A ausência precisa de contexto
 
@@ -162,7 +160,7 @@ A interface deverá priorizar a leitura dessas relações. Gráficos, indicadore
 
 Uma vulnerabilidade poderá ser identificada em diferentes execuções de varredura. Cada detecção deverá permanecer registrada, sem substituir as anteriores.
 
-O cadastro da vulnerabilidade poderá conter CVE, descrição, versão CVSS, pontuação, severidade, fonte e data de atualização. Quando disponível, o Lastro poderá complementar esses dados por meio do NVD, preservando a origem das informações.
+O cadastro da vulnerabilidade contém CVE, descrição, versão CVSS, pontuação, severidade, fonte e data de atualização. A fonte é obrigatória, e a pontuação CVSS, quando informada, deve estar entre 0 e 10. Quando disponível, o Lastro poderá complementar esses dados por meio do NVD, preservando a origem das informações.
 
 A pontuação CVSS não será tratada como prioridade definitiva. A avaliação depende também do ativo afetado, da exposição e do contexto da ocorrência.
 
@@ -243,6 +241,6 @@ Até que essas decisões sejam concluídas, o comportamento deverá ser conserva
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REQUISITOS | 0.1</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REQUISITOS | 0.2</sub>
 
 <sub>Documento em consolidação. Os comportamentos descritos representam decisões de projeto, não funcionalidades já implementadas ou testadas.</sub>
