@@ -11,7 +11,6 @@ from alembic import op
 import sqlalchemy as sa
 
 
-
 revision: str = '21d6314e8a7d'
 down_revision: Union[str, None] = '3b944f9acfd7'
 branch_labels: Union[str, Sequence[str], None] = None
@@ -56,3 +55,6 @@ def downgrade() -> None:
     op.drop_index('uq_findings_open_identity_key', table_name='findings', postgresql_where=sa.text("status = 'open'"))
     op.drop_table('findings')
     # ### end Alembic commands ###
+
+    op.execute('DROP TYPE IF EXISTS finding_status')
+    op.execute('DROP TYPE IF EXISTS finding_type')
