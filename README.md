@@ -1,4 +1,4 @@
-# LASTRO
+﻿# LASTRO
 
 O Lastro é uma ferramenta local para investigar inconsistências entre registros de inventário, CMDB e ferramentas de descoberta e segurança.
 
@@ -27,7 +27,9 @@ Uma observação não representa automaticamente um novo ativo. Da mesma forma, 
 
 O projeto está em desenvolvimento. A estrutura do back-end e do banco de dados já conta com modelos e migrações para fontes de dados, coletas, observações, decisões de reconciliação, achados e registros de vulnerabilidades.
 
-A API ainda disponibiliza apenas as rotas de verificação de saúde. Os fluxos de importação, reconciliação de ativos, identificação de inconsistências e acompanhamento de remediações ainda serão implementados.
+A API já permite cadastrar fontes de dados e importar arquivos CSV de inventário. O processamento valida os registros, calcula o hash do arquivo, preserva os dados originais, normaliza os campos conhecidos e registra as rejeições.
+
+A importação de JSON, a reconciliação de ativos, a identificação de inconsistências e o acompanhamento de remediações ainda serão implementados.
 
 ## Documentação
 

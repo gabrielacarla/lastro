@@ -1,4 +1,4 @@
-# LASTRO
+﻿# LASTRO
 ### Plano de implementação
 
 `DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.2`
@@ -35,21 +35,23 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 
 **Saída esperada:** base persistente pronta para receber dados com procedência.
 
-**Estado:** estrutura inicial concluída. O fluxo de importação ainda não está implementado.
+**Estado:** estrutura inicial concluída. Os modelos e as migrações dão suporte ao cadastro de fontes e ao registro das importações.
 
 ### Etapa 3 | Importação
 
-- [ ] Leitura de CSV e JSON nos formatos escolhidos
-- [ ] Validação de estrutura e campos
-- [ ] Cálculo de SHA-256 no fluxo de importação
-- [ ] Preservação do conteúdo original durante o processamento
-- [ ] Normalização dos campos conhecidos
-- [ ] Registro de rejeições
-- [ ] Idempotência e distinção entre nova coleta e reimportação
+- [x] Leitura de CSV no formato inicial de inventário
+- [x] Validação de estrutura e campos
+- [x] Cálculo de SHA-256 no fluxo de importação
+- [x] Preservação do conteúdo original durante o processamento
+- [x] Normalização dos campos conhecidos
+- [x] Registro de rejeições
+- [x] Idempotência e distinção entre nova coleta e reimportação
+- [ ] Leitura de JSON nos formatos escolhidos
+- [ ] Suporte a outros formatos de entrada
 
 **Saída esperada:** importação reproduzível, com resultado consultável e sem duplicação indevida.
 
-**Estado:** pendente. Os modelos de importação existem, mas o processamento dos arquivos ainda precisa ser desenvolvido.
+**Estado:** parcial. A importação CSV de inventário está implementada, com validação, normalização, preservação dos dados originais, registro de rejeições e controle de reimportação. A leitura de JSON e o suporte a outros formatos ainda estão pendentes.
 
 ### Etapa 4 | Ativos e reconciliação
 
@@ -128,7 +130,7 @@ Em especial, antes de avançar para funcionalidades que dependem de reconciliaç
 
 | Tema | Dependência |
 |---|---|
-| Importação | Escolher os primeiros formatos reais de entrada |
+| Importação | Definir os próximos formatos de entrada e seus respectivos mapeamentos |
 | Reconciliação | Validar critérios com amostras representativas |
 | Ausência | Definir a representação de escopo das coletas |
 | Vulnerabilidades | Escolher formato inicial de relatório |

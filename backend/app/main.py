@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 from app.database import engine
+from app.routers.imports import router as imports_router
 
 
 app = FastAPI(
@@ -9,6 +10,8 @@ app = FastAPI(
     description="Investigação e reconciliação de ativos",
     version="0.1.0",
 )
+
+app.include_router(imports_router)
 
 
 @app.get("/health")
