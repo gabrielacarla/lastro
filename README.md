@@ -25,9 +25,22 @@ Uma observação não representa automaticamente um novo ativo. Da mesma forma, 
 
 ## Desenvolvimento
 
-O projeto está em desenvolvimento. A estrutura inicial do back-end e do banco de dados já foi criada.
+O projeto está em desenvolvimento. A estrutura do back-end e do banco de dados já conta com modelos e migrações para fontes de dados, coletas, observações, decisões de reconciliação, achados e registros de vulnerabilidades.
 
-As próximas etapas incluem a implementação da reconciliação de ativos, investigações, achados, ocorrências de vulnerabilidades e acompanhamento de remediações.
+A API ainda disponibiliza apenas as rotas de verificação de saúde. Os fluxos de importação, reconciliação de ativos, identificação de inconsistências e acompanhamento de remediações ainda serão implementados.
+
+## Documentação
+
+- [Arquitetura](docs/arquitetura.md)
+- [Regras de negócio](docs/regras-de-negócio.md)
+- [Modelo de dados](docs/modelo-de-dados.md)
+- [Fluxo de investigação](docs/fluxo-de-investigação.md)
+- [Requisitos](docs/requisitos.md)
+- [Plano de implementação](docs/plano-de-implementação.md)
+
+As decisões arquiteturais estão registradas em [docs/decisões](docs/decisões/).
+
+O código-fonte utiliza nomes em inglês, enquanto a documentação do projeto é mantida em português.
 
 ## Tecnologias
 
@@ -57,6 +70,12 @@ Inicie os serviços:
 
 ```powershell
 docker compose up --build -d
+```
+
+Aplique as migrações do banco de dados:
+
+```powershell
+docker compose exec api alembic upgrade head
 ```
 
 A documentação interativa da API estará disponível em:
