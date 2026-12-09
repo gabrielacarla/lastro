@@ -1,7 +1,7 @@
 """cria as tabelas iniciais
 
 Revision ID: a7abcab9385c
-Revises: 
+Revises:
 Create Date: 2026-12-05 01:04:05.218603
 """
 
@@ -11,6 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 
 from sqlalchemy.dialects import postgresql
+
 
 revision: str = 'a7abcab9385c'
 down_revision: Union[str, None] = None
@@ -101,4 +102,8 @@ def downgrade() -> None:
     op.drop_table('scan_executions')
     op.drop_table('data_sources')
     op.drop_table('assets')
+
+    op.execute('DROP TYPE IF EXISTS import_batch_status')
+    op.execute('DROP TYPE IF EXISTS scan_execution_status')
+    op.execute('DROP TYPE IF EXISTS data_source_type')
     # ### end Alembic commands ###
