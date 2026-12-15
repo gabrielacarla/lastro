@@ -104,24 +104,27 @@ docker compose exec api python -m pytest -v
 lastro/
 ├── backend/
 │   ├── alembic/
+│   │   └── versions/
 │   ├── app/
+│   │   ├── models/
+│   │   ├── routers/
+│   │   └── services/
 │   └── tests/
 ├── data/
 │   └── samples/
-├── docs/
-│   └── decisões/
-├── frontend/
-│   ├── src/
-│   └── tests/
-├── .dockerignore
-├── .env.example
-├── compose.yaml
-└── README.md
+└── docs/
+    └── decisões/
 ```
 
 ## Dados de demonstração
 
-Os dados utilizados para demonstração serão fictícios e identificados como simulação. Nenhuma informação de infraestrutura real deve ser apresentada como dado demonstrativo.
+Os arquivos em `data/samples/` contêm registros fictícios para testes e demonstrações do Lastro.
+
+- [Descrição dos dados e cenários](data/samples/README.md)
+- `inventario.csv`: registros de uma fonte de inventário
+- `discovery.csv`: registros de uma fonte de descoberta
+
+Os arquivos utilizam endereços IP reservados para documentação e não representam equipamentos ou ambientes reais.
 
 ## Licença
 

@@ -30,6 +30,7 @@ services:
       - ./backend/app:/app/app
       - ./backend/tests:/app/tests
       - ./backend/alembic:/app/alembic
+      - ./data/samples:/app/data/samples:ro
     depends_on:
       db:
         condition: service_healthy
