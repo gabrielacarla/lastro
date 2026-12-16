@@ -29,6 +29,12 @@ class ReconciliationDecisionStatus(str, enum.Enum):
     REJECTED = "rejected"
 
 
+class ReconciliationClassification(str, enum.Enum):
+    CONFIRMED = "confirmed"
+    PROBABLE = "probable"
+    CONFLICTING = "conflicting"
+
+
 class FindingType(str, enum.Enum):
     ASSET_NOT_IN_INVENTORY = "asset_not_in_inventory"
     ASSET_IDENTITY_CONFLICT = "asset_identity_conflict"

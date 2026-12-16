@@ -21,7 +21,10 @@ from app.models.associations import finding_observations
 
 if TYPE_CHECKING:
     from app.models.findings import Finding
-    from app.models.reconciliation import ReconciliationDecision
+    from app.models.reconciliation import (
+        ReconciliationAssessment,
+        ReconciliationDecision,
+    )
     from app.models.sources import DataSource, ImportBatch
     from app.models.vulnerabilities import VulnerabilityOccurrence
 
@@ -48,6 +51,11 @@ class Asset(Base):
         nullable=False,
     )
 
+    reconciliation_assessments: Mapped[list[ReconciliationAssessment]] = (
+        relationship(
+            back_populates="candidate_asset",
+        )
+    )
     reconciliation_decisions: Mapped[list[ReconciliationDecision]] = relationship(
         back_populates="asset",
     )
@@ -114,6 +122,11 @@ class AssetObservation(Base):
     )
     import_batch: Mapped[ImportBatch | None] = relationship(
         back_populates="observations",
+    )
+    reconciliation_assessments: Mapped[list[ReconciliationAssessment]] = (
+        relationship(
+            back_populates="observation",
+        )
     )
     reconciliation_decisions: Mapped[list[ReconciliationDecision]] = relationship(
         back_populates="observation",

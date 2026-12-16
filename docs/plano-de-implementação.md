@@ -1,7 +1,7 @@
 ﻿# LASTRO
 ### Plano de implementação
 
-`DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.2`
+`DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.3`
 
 ---
 
@@ -56,15 +56,21 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 ### Etapa 4 | Ativos e reconciliação
 
 - [x] Modelos de ativos e observações
-- [ ] Avaliação automática de correspondências
 - [x] Modelo de decisões manuais
 - [x] Histórico de decisões
 - [x] Proteção contra múltiplas associações confirmadas vigentes
+- [x] Modelo de avaliações automáticas
+- [x] Comparação inicial entre observações
+- [x] Busca de observações candidatas vinculadas a decisões humanas confirmadas e ativas
+- [x] Testes de comparação, busca de candidatas e integridade das decisões
+- [ ] Geração e persistência automática das avaliações
+- [ ] Identificação de correspondências conflitantes
+- [ ] Integração da reconciliação ao fluxo de importação
 - [ ] Fluxo de substituição de decisão na aplicação
 
-**Saída esperada:** analista consegue examinar e decidir associações sem perder observações anteriores.
+**Saída esperada:** analista consegue examinar associações sugeridas, consultar as evidências e decidir sobre os vínculos sem perder observações ou decisões anteriores.
 
-**Estado:** estrutura de dados e integridade inicial concluídas. A lógica de reconciliação e os fluxos de uso ainda estão pendentes.
+**Estado:** parcial. A estrutura de dados, a comparação inicial e a busca de observações candidatas estão implementadas e testadas. A comparação distingue correspondências confirmadas e prováveis, mas ainda não identifica conflitos. As avaliações automáticas ainda não são geradas e persistidas durante a importação, e o fluxo de decisão na aplicação está pendente.
 
 ### Etapa 5 | Ocorrências
 
@@ -111,20 +117,22 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 
 - [ ] Testes integrados
 - [ ] Revisão de integridade histórica
-- [ ] Dados fictícios identificados como demonstração
+- [x] Dados fictícios identificados como demonstração
 - [ ] Tratamento de erros
 - [ ] Documentação de execução
 - [ ] Revisão visual e de acessibilidade básica
 
 **Saída esperada:** versão demonstrável com fluxo completo e limitações conhecidas.
 
-**Estado:** pendente.
+**Estado:** parcial. Os dados fictícios para demonstração já estão disponíveis. A revisão do fluxo completo e os demais itens continuam pendentes.
 
 ## 03 | Critérios para avançar
 
 Uma etapa não será considerada concluída apenas porque a tela ou o endpoint existe. O comportamento correspondente deverá ter testes e respeitar as regras de negócio.
 
 Em especial, antes de avançar para funcionalidades que dependem de reconciliação, a aplicação deverá provar que consegue preservar observações, distinguir reimportação de nova coleta e manter decisões históricas.
+
+As avaliações automáticas deverão permanecer separadas das decisões humanas. Uma correspondência sugerida não representa uma associação confirmada, e a busca de candidatas deverá considerar apenas vínculos humanos confirmados e ativos.
 
 ## 04 | Dependências que precisam ser resolvidas
 
@@ -144,4 +152,4 @@ A ordem poderá ser ajustada quando testes com dados reais revelarem dependênci
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | PLANO DE IMPLEMENTAÇÃO | 0.2</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | PLANO DE IMPLEMENTAÇÃO | 0.3</sub>

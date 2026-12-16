@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -12,16 +12,76 @@ from sqlalchemy import (
     Index,
     String,
     Uuid,
-    text,
     func,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.enums import ReconciliationDecisionStatus
+from app.models.enums import (
+    ReconciliationClassification,
+    ReconciliationDecisionStatus,
+)
 
 if TYPE_CHECKING:
     from app.models.assets import Asset, AssetObservation
+
+
+class ReconciliationAssessment(Base):
+    __tablename__ = "reconciliation_assessments"
+    __table_args__ = (
+        Index(
+            "ix_reconciliation_assessments_observation_id",
+            "observation_id",
+        ),
+        Index(
+            "ix_reconciliation_assessments_candidate_asset_id",
+            "candidate_asset_id",
+        ),
+        Index(
+            "ix_reconciliation_assessments_evaluated_at",
+            "evaluated_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    observation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("asset_observations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    candidate_asset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("assets.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    classification: Mapped[ReconciliationClassification] = mapped_column(
+        SAEnum(
+            ReconciliationClassification,
+            name="reconciliation_classification",
+            values_callable=lambda values: [item.value for item in values],
+        ),
+        nullable=False,
+    )
+    reasons: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+    )
+    evaluated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    observation: Mapped[AssetObservation] = relationship(
+        back_populates="reconciliation_assessments",
+    )
+    candidate_asset: Mapped[Asset] = relationship(
+        back_populates="reconciliation_assessments",
+    )
 
 
 class ReconciliationDecision(Base):

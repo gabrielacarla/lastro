@@ -1,7 +1,7 @@
 # LASTRO
 ### Regras de negócio
 
-`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.1`
+`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.2`
 
 ---
 
@@ -21,13 +21,17 @@ Quando a fonte fornecer um identificador de execução, ele deverá ser utilizad
 
 Uma reimportação não poderá duplicar observações aceitas. Uma nova coleta deverá criar novas observações, mesmo que o conteúdo seja idêntico.
 
-Registros duplicados dentro do mesmo arquivo deverão ser identificados por ID da fonte ou fingerprint de conteúdo e contexto. IP ou hostname iguais não são motivo suficiente para descartar registros.
+Registros duplicados dentro do mesmo arquivo deverão ser identificados por ID da fonte ou fingerprint de conteúdo e contexto. O identificador de um registro da fonte deverá ser interpretado dentro do contexto da própria fonte, não como identificador global.
+
+IP ou hostname iguais não são motivo suficiente para descartar registros.
 
 Uma importação parcialmente válida poderá armazenar os registros aceitos e registrar separadamente os rejeitados. Uma nova tentativa não poderá duplicar os registros já processados.
 
 ## 03 | Correspondência não é decisão
 
 O Lastro deverá avaliar atributos em conjunto. IP, hostname ou MAC isolados não determinam identidade.
+
+A busca por candidatos deverá considerar observações associadas a decisões humanas confirmadas e vigentes. Avaliações automáticas anteriores não deverão ser utilizadas como confirmação de identidade nem como origem de novos candidatos.
 
 A avaliação automática deverá distinguir:
 
@@ -37,11 +41,15 @@ A avaliação automática deverá distinguir:
 | `PROBABLE` | Indícios favoráveis, ainda insuficientes |
 | `CONFLICTING` | Atributos incompatíveis ou conflitantes |
 
-A classificação automática não equivale à decisão do analista. A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato.
+A classificação automática não equivale à decisão do analista. Uma avaliação deverá manter seus critérios e justificativas separados da decisão humana.
+
+A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato.
 
 Uma observação poderá permanecer sem associação confirmada. Não deverá ser forçada a um ativo apenas para completar o cadastro.
 
 Uma observação não poderá possuir duas associações confirmadas e vigentes. A correção de uma associação deverá preservar a decisão anterior e ocorrer em uma única transação.
+
+Na implementação atual, a comparação inicial utiliza hostname, MAC e IP como evidências. A busca de candidatos considera hostname e MAC, sem utilizar IP isoladamente. As classificações `CONFIRMED` e `PROBABLE` estão implementadas; a identificação de conflitos ainda precisa ser desenvolvida.
 
 ## 04 | Ausência depende de cobertura
 
@@ -114,4 +122,4 @@ A aplicação não executará remediações, não administrará agentes e não r
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.1</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.2</sub>

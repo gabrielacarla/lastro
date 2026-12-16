@@ -4,12 +4,16 @@ from app.models.enums import (
     FindingStatus,
     FindingType,
     ImportBatchStatus,
+    ReconciliationClassification,
     ReconciliationDecisionStatus,
     ScanExecutionStatus,
 )
 from app.models.sources import DataSource, ImportBatch, ScanExecution
 from app.models.assets import Asset, AssetObservation
-from app.models.reconciliation import ReconciliationDecision
+from app.models.reconciliation import (
+    ReconciliationAssessment,
+    ReconciliationDecision,
+)
 from app.models.findings import Finding
 from app.models.vulnerabilities import Vulnerability, VulnerabilityOccurrence
 
@@ -24,6 +28,8 @@ __all__ = [
     "FindingType",
     "ImportBatch",
     "ImportBatchStatus",
+    "ReconciliationAssessment",
+    "ReconciliationClassification",
     "ReconciliationDecision",
     "ReconciliationDecisionStatus",
     "ScanExecution",

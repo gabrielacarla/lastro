@@ -1,7 +1,7 @@
 # LASTRO
 ### Arquitetura da aplicação
 
-`DOCUMENTAÇÃO` | `ARQUITETURA` | `VERSÃO 0.1`
+`DOCUMENTAÇÃO` | `ARQUITETURA` | `VERSÃO 0.2`
 
 ---
 
@@ -47,6 +47,10 @@ A organização interna deverá acompanhar as responsabilidades do domínio, sem
 
 Cada módulo será responsável por suas operações e poderá expor serviços internos para os demais. Acesso cruzado a tabelas não deverá substituir as regras do módulo responsável pelo comportamento.
 
+Na reconciliação, a comparação entre observações deverá permanecer separada da busca de candidatos e das decisões humanas. As avaliações automáticas deverão ser armazenadas independentemente das decisões do analista.
+
+A busca de candidatos deverá utilizar associações humanas confirmadas e vigentes como referência. Avaliações automáticas anteriores não deverão ser tratadas como confirmação de identidade.
+
 A estrutura final de diretórios será definida durante a implementação, preservando a modularidade sem antecipar uma hierarquia excessiva.
 
 ## 04 | API e interface
@@ -61,7 +65,9 @@ A interface será organizada em torno das tarefas de análise. A consulta de evi
 
 O PostgreSQL será a fonte persistente dos dados do Lastro. SQLAlchemy será utilizado no mapeamento das entidades, e Alembic controlará as migrações.
 
-As relações entre observações, ativos, decisões, ocorrências, investigações e remediações deverão ser protegidas por chaves estrangeiras e restrições específicas. Registros históricos não deverão ser removidos quando sua exclusão comprometer a rastreabilidade.
+As relações entre observações, ativos, decisões, avaliações automáticas, ocorrências, investigações e remediações deverão ser protegidas por chaves estrangeiras e restrições específicas. Registros históricos não deverão ser removidos quando sua exclusão comprometer a rastreabilidade.
+
+As avaliações automáticas de reconciliação deverão manter a observação analisada, o ativo candidato, a classificação, as justificativas e a data da avaliação. Elas não deverão substituir nem alterar decisões humanas.
 
 O conteúdo original recebido será preservado em campo JSONB quando apropriado, separado dos valores normalizados usados nas comparações.
 
@@ -95,4 +101,4 @@ A modularidade deverá permitir evolução sem transformar cada módulo em um se
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | ARQUITETURA | 0.1</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | ARQUITETURA | 0.2</sub>

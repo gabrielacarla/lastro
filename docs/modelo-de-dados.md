@@ -1,7 +1,7 @@
 # LASTRO
 ### Modelo de dados
 
-`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.2`
+`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.3`
 
 ---
 
@@ -93,6 +93,25 @@ O identificador de registro da fonte deverá ser único dentro do contexto daque
 
 O fingerprint de importação não representa a identidade do ativo.
 
+### `ReconciliationAssessment`
+
+Registra uma avaliação automática entre uma observação e um ativo candidato. Não representa uma decisão de associação.
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `observation_id` | Observação avaliada |
+| `candidate_asset_id` | Ativo considerado como candidato |
+| `classification` | Classificação automática: `CONFIRMED`, `PROBABLE` ou `CONFLICTING` |
+| `reasons` | Justificativas e atributos considerados na avaliação |
+| `evaluated_at` | Momento da avaliação |
+
+Uma observação poderá possuir avaliações relacionadas a diferentes ativos candidatos. Cada avaliação preserva sua classificação e as razões registradas naquele momento.
+
+A classificação `CONFIRMED` indica uma correspondência identificada pela comparação automática. Não equivale a uma associação confirmada pelo analista e não cria, por si só, um vínculo definitivo entre a observação e o ativo.
+
+As avaliações são armazenadas separadamente das decisões humanas. Uma nova avaliação não deverá sobrescrever uma decisão anterior.
+
 ### `ReconciliationDecision`
 
 Registra a decisão humana de associação entre uma observação e um ativo.
@@ -101,7 +120,7 @@ Registra a decisão humana de associação entre uma observação e um ativo.
 |---|---|
 | `id` | Identificador |
 | `observation_id` | Observação avaliada |
-| `asset_id` | Ativo candidato |
+| `asset_id` | Ativo associado ou considerado |
 | `status` | `PENDING`, `CONFIRMED` ou `REJECTED` |
 | `justification` | Motivo da decisão |
 | `decided_at` | Data da decisão |
@@ -204,6 +223,8 @@ erDiagram
     SCAN_EXECUTION ||--o{ IMPORT_BATCH : agrupa
     IMPORT_BATCH ||--o{ ASSET_OBSERVATION : recebe
     DATA_SOURCE ||--o{ ASSET_OBSERVATION : informa
+    ASSET_OBSERVATION ||--o{ RECONCILIATION_ASSESSMENT : avaliada
+    ASSET ||--o{ RECONCILIATION_ASSESSMENT : candidata
     ASSET_OBSERVATION ||--o{ RECONCILIATION_DECISION : avaliada
     ASSET ||--o{ RECONCILIATION_DECISION : candidata
     ASSET_OBSERVATION ||--o{ VULNERABILITY_OCCURRENCE : registra
@@ -233,6 +254,7 @@ O primeiro diagrama mostra as relações já modeladas. O segundo reúne as rela
 - Chaves estrangeiras para relações entre registros
 - Identificador de origem único dentro da fonte, quando fornecido
 - No máximo uma associação confirmada e vigente por observação
+- Avaliações automáticas separadas das decisões humanas
 - Histórico de decisões preservado; históricos de transição de findings e remediações ainda planejados
 - Reimportação idempotente
 - Observações originais não sobrescritas por coletas posteriores
@@ -246,4 +268,4 @@ A estrutura detalhada de `scope`, a identificação de vulnerabilidades sem CVE,
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.2</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.3</sub>

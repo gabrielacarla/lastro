@@ -3,7 +3,7 @@
 
 > O registro mostra o que foi encontrado. O histórico ajuda a entender o que aconteceu.
 
-`DOCUMENTAÇÃO` | `REQUISITOS` | `VERSÃO 0.2`
+`DOCUMENTAÇÃO` | `REQUISITOS` | `VERSÃO 0.3`
 
 ---
 
@@ -76,6 +76,12 @@ Nenhum desses atributos deverá ser utilizado isoladamente como identificação 
 | `CONFLICTING` | As informações apresentam incompatibilidades |
 
 Essa classificação representa a avaliação dos dados, não uma decisão humana. Uma correspondência provável poderá ser confirmada, rejeitada ou mantida pendente pelo analista. Cada decisão deverá registrar resultado, justificativa e data.
+
+A busca por candidatos deverá considerar observações associadas a decisões humanas confirmadas e vigentes. Avaliações automáticas anteriores não deverão ser utilizadas como confirmação de identidade nem como origem de novos candidatos.
+
+O modelo `ReconciliationAssessment` deverá manter a observação analisada, o ativo candidato, a classificação, as justificativas e a data da avaliação, de forma independente das decisões humanas.
+
+Na implementação atual, a comparação inicial utiliza hostname, MAC e IP e retorna as classificações `CONFIRMED` e `PROBABLE`. A busca de candidatos considera hostname e MAC, sem utilizar IP isoladamente. A identificação de conflitos ainda não está implementada. A geração e a persistência automática das avaliações também ainda não estão integradas ao fluxo de importação.
 
 > **Não encontrar uma correspondência não significa encontrar um ativo novo.** Uma observação poderá permanecer sem associação confirmada até que existam elementos suficientes.
 
@@ -233,7 +239,7 @@ Alguns detalhes precisam ser validados com arquivos reais e testes de comportame
 |---|---|
 | Fontes iniciais | Ferramentas e formatos suportados na primeira versão |
 | Escopo das varreduras | Representação de IPs, CIDRs e listas de alvos |
-| Reconciliação | Critérios mínimos para cada classificação |
+| Reconciliação | Critérios mínimos para cada classificação e identificação de conflitos |
 | NVD | Política de consulta e atualização dos dados |
 | Importação | Tratamento específico de erros por formato |
 
@@ -241,6 +247,6 @@ Até que essas decisões sejam concluídas, o comportamento deverá ser conserva
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REQUISITOS | 0.2</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REQUISITOS | 0.3</sub>
 
 <sub>Documento em consolidação. Os comportamentos descritos representam decisões de projeto, não funcionalidades já implementadas ou testadas.</sub>

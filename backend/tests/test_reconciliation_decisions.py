@@ -11,6 +11,8 @@ from app.models import (
     AssetObservation,
     DataSource,
     DataSourceType,
+    ReconciliationAssessment,
+    ReconciliationClassification,
     ReconciliationDecision,
     ReconciliationDecisionStatus,
 )
@@ -49,6 +51,133 @@ def reconciliation_records(db_session):
     db_session.flush()
 
     return asset, observation
+
+
+def test_creates_reconciliation_assessment(
+    db_session,
+    reconciliation_records,
+):
+    asset, observation = reconciliation_records
+
+    assessment = ReconciliationAssessment(
+        observation=observation,
+        candidate_asset=asset,
+        classification=ReconciliationClassification.CONFIRMED,
+        reasons=[
+            {
+                "attribute": "hostname",
+                "description": "Hostname correspondente",
+            },
+            {
+                "attribute": "mac_address",
+                "description": "Endereço MAC correspondente",
+            },
+        ],
+    )
+
+    db_session.add(assessment)
+    db_session.flush()
+    db_session.refresh(assessment)
+
+    assert assessment.id is not None
+    assert assessment.observation_id == observation.id
+    assert assessment.candidate_asset_id == asset.id
+    assert assessment.classification == ReconciliationClassification.CONFIRMED
+    assert len(assessment.reasons) == 2
+    assert assessment.evaluated_at is not None
+
+
+def test_preserves_multiple_assessments_for_same_observation(
+    db_session,
+    reconciliation_records,
+):
+    asset, observation = reconciliation_records
+    another_asset = Asset()
+
+    db_session.add(another_asset)
+    db_session.flush()
+
+    assessments = [
+        ReconciliationAssessment(
+            observation=observation,
+            candidate_asset=asset,
+            classification=ReconciliationClassification.PROBABLE,
+            reasons=[{"attribute": "hostname"}],
+        ),
+        ReconciliationAssessment(
+            observation=observation,
+            candidate_asset=another_asset,
+            classification=ReconciliationClassification.CONFLICTING,
+            reasons=[{"attribute": "mac_address"}],
+        ),
+    ]
+
+    db_session.add_all(assessments)
+    db_session.flush()
+
+    total = db_session.scalar(
+        select(func.count(ReconciliationAssessment.id)).where(
+            ReconciliationAssessment.observation_id == observation.id,
+        )
+    )
+
+    assert total == 2
+
+
+def test_links_assessment_to_observation_and_candidate_asset(
+    db_session,
+    reconciliation_records,
+):
+    asset, observation = reconciliation_records
+
+    assessment = ReconciliationAssessment(
+        observation=observation,
+        candidate_asset=asset,
+        classification=ReconciliationClassification.PROBABLE,
+        reasons=[{"attribute": "hostname"}],
+    )
+
+    db_session.add(assessment)
+    db_session.flush()
+    db_session.refresh(asset)
+    db_session.refresh(observation)
+
+    assert assessment in asset.reconciliation_assessments
+    assert assessment in observation.reconciliation_assessments
+
+
+def test_preserves_assessments_with_different_classifications(
+    db_session,
+    reconciliation_records,
+):
+    asset, observation = reconciliation_records
+
+    previous = ReconciliationAssessment(
+        observation=observation,
+        candidate_asset=asset,
+        classification=ReconciliationClassification.PROBABLE,
+        reasons=[{"attribute": "hostname"}],
+    )
+    db_session.add(previous)
+    db_session.flush()
+
+    current = ReconciliationAssessment(
+        observation=observation,
+        candidate_asset=asset,
+        classification=ReconciliationClassification.CONFIRMED,
+        reasons=[
+            {"attribute": "hostname"},
+            {"attribute": "mac_address"},
+        ],
+    )
+    db_session.add(current)
+    db_session.flush()
+
+    db_session.refresh(previous)
+
+    assert previous.classification == ReconciliationClassification.PROBABLE
+    assert current.classification == ReconciliationClassification.CONFIRMED
+    assert previous.id != current.id
 
 
 def test_allows_only_one_active_confirmed_decision(
