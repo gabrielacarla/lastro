@@ -1,9 +1,11 @@
 # LASTRO
 ### Regras de negócio
 
-`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.2`
+`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.4`
 
 ---
+
+As regras deste documento definem o comportamento esperado do Lastro. Quando uma regra ainda não estiver implementada, isso será indicado explicitamente para evitar confundir uma decisão de projeto com uma funcionalidade existente.
 
 ## 01 | A informação tem origem
 
@@ -15,7 +17,7 @@ O conteúdo original não será substituído pelos valores normalizados. A aplic
 
 ## 02 | Importar novamente não pode duplicar
 
-O nome do arquivo não é identificador confiável. O hash SHA-256 identifica o conteúdo, mas não determina se dois arquivos representam a mesma coleta.
+O nome do arquivo não é identificador confiável. O hash do conteúdo permite identificar arquivos idênticos, mas não determina, por si só, se dois arquivos representam a mesma coleta.
 
 Quando a fonte fornecer um identificador de execução, ele deverá ser utilizado para contextualizar a coleta. Sem esse identificador, o analista deverá escolher entre registrar uma nova coleta e reimportar dados já recebidos.
 
@@ -33,13 +35,26 @@ O Lastro deverá avaliar atributos em conjunto. IP, hostname ou MAC isolados nã
 
 A busca por candidatos deverá considerar observações associadas a decisões humanas confirmadas e vigentes. Avaliações automáticas anteriores não deverão ser utilizadas como confirmação de identidade nem como origem de novos candidatos.
 
+A comparação de identidade deverá considerar hostname e MAC como identificadores principais. O IP poderá contribuir como evidência complementar, mas não deverá determinar identidade isoladamente.
+
 A avaliação automática deverá distinguir:
 
 | Classificação | Significado |
 |---|---|
-| `CONFIRMED` | Evidências suficientes para sustentar correspondência |
-| `PROBABLE` | Indícios favoráveis, ainda insuficientes |
-| `CONFLICTING` | Atributos incompatíveis ou conflitantes |
+| `CONFIRMED` | Hostname e MAC correspondem, sem divergência entre esses identificadores |
+| `PROBABLE` | Existe correspondência de hostname ou MAC, sem divergência no outro identificador principal disponível |
+| `CONFLICTING` | Existe correspondência em um identificador principal e divergência em outro identificador principal disponível |
+
+As regras de classificação deverão observar os seguintes critérios:
+
+- Hostname e MAC correspondentes resultam em `CONFIRMED`, desde que não exista divergência entre esses identificadores
+- Correspondência de apenas um identificador principal, sem divergência no outro, resulta em `PROBABLE`
+- Correspondência de hostname com MAC divergente, ou correspondência de MAC com hostname divergente, resulta em `CONFLICTING`
+- A ausência de um atributo não deverá ser interpretada como divergência
+- Diferenças de IP deverão ser registradas como divergências de atributo, mas não determinarão sozinhas a classificação `CONFLICTING`
+- Correspondência exclusiva de IP não será suficiente para gerar uma avaliação de identidade
+
+Cada avaliação deverá registrar os atributos correspondentes, divergentes e indisponíveis para comparação, além dos motivos que sustentam sua classificação.
 
 A classificação automática não equivale à decisão do analista. Uma avaliação deverá manter seus critérios e justificativas separados da decisão humana.
 
@@ -48,8 +63,6 @@ A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vincu
 Uma observação poderá permanecer sem associação confirmada. Não deverá ser forçada a um ativo apenas para completar o cadastro.
 
 Uma observação não poderá possuir duas associações confirmadas e vigentes. A correção de uma associação deverá preservar a decisão anterior e ocorrer em uma única transação.
-
-Na implementação atual, a comparação inicial utiliza hostname, MAC e IP como evidências. A busca de candidatos considera hostname e MAC, sem utilizar IP isoladamente. As classificações `CONFIRMED` e `PROBABLE` estão implementadas; a identificação de conflitos ainda precisa ser desenvolvida.
 
 ## 04 | Ausência depende de cobertura
 
@@ -120,6 +133,28 @@ A primeira versão será local e destinada a um único analista. Não haverá au
 
 A aplicação não executará remediações, não administrará agentes e não realizará varreduras indiscriminadas. Integrações de varredura serão limitadas a ambientes autorizados.
 
+## 10 | Estado atual da implementação
+
+As regras anteriores definem o comportamento esperado. O estado atual do código deve ser considerado separadamente:
+
+| Área | Situação |
+|---|---|
+| Importação CSV | Implementada, com validação, normalização, preservação dos dados originais e registro de rejeições |
+| Identificação de arquivo repetido | Implementada por hash do arquivo |
+| Observações | Modelo e persistência implementados |
+| Busca de candidatas | Implementada com base em decisões humanas confirmadas e ativas, utilizando hostname ou MAC |
+| Comparação de observações | Implementada inicialmente com hostname, MAC e IP |
+| Classificações automáticas | `CONFIRMED` e `PROBABLE` implementadas na comparação inicial |
+| Identificação de conflitos | Ainda não implementada |
+| Registro completo de atributos correspondentes, divergentes e indisponíveis | Ainda não implementado |
+| Persistência de avaliações | Modelo e persistência disponíveis, mas sem geração automática integrada à importação |
+| Decisões humanas | Modelo, estados e preservação de histórico implementados; fluxo de decisão pela API e interface ainda pendente |
+| Identificação automática de ocorrências | Ainda não implementada |
+| Investigações | Planejadas |
+| Remediações | Planejadas |
+
+A evolução da implementação deverá respeitar as regras deste documento. Uma funcionalidade somente deverá ser apresentada como concluída quando seu comportamento estiver efetivamente implementado e testado.
+
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.2</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.4</sub>

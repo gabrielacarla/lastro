@@ -1,13 +1,15 @@
 ﻿# LASTRO
 ### Plano de implementação
 
-`DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.3`
+`DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.4`
 
 ---
 
 ## 01 | Ordem de construção
 
-O desenvolvimento seguirá as dependências do domínio. A primeira entrega não precisa cobrir todos os formatos ou integrações, mas precisa preservar corretamente a origem dos dados e as relações históricas desde o início. As marcações indicam o que já foi implementado no back-end; uma etapa só será considerada concluída quando todos os itens previstos estiverem prontos.
+O desenvolvimento seguirá as dependências do domínio. A primeira entrega não precisa cobrir todos os formatos ou integrações, mas precisa preservar corretamente a origem dos dados e as relações históricas desde o início.
+
+As marcações indicam o estado de implementação no back-end. Uma etapa só será considerada concluída quando todos os itens previstos estiverem prontos e testados.
 
 ## 02 | Etapas
 
@@ -17,9 +19,9 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 - [x] PostgreSQL local
 - [x] Aplicação FastAPI
 - [ ] Interface React, TypeScript e Vite
-- [x] Configuração de testes
+- [x] Configuração de testes do back-end
 - [x] Variáveis de ambiente e exemplos de configuração
-- [x] Health check da API
+- [x] Health checks da API e do banco de dados
 
 **Saída esperada:** ambiente local reproduzível e estrutura mínima executável.
 
@@ -35,7 +37,7 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 
 **Saída esperada:** base persistente pronta para receber dados com procedência.
 
-**Estado:** estrutura inicial concluída. Os modelos e as migrações dão suporte ao cadastro de fontes e ao registro das importações.
+**Estado:** estrutura inicial concluída. Os modelos e as migrações dão suporte ao cadastro de fontes, às importações e às execuções de varredura.
 
 ### Etapa 3 | Importação
 
@@ -45,13 +47,14 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 - [x] Preservação do conteúdo original durante o processamento
 - [x] Normalização dos campos conhecidos
 - [x] Registro de rejeições
-- [x] Idempotência e distinção entre nova coleta e reimportação
+- [x] Identificação de arquivos repetidos por hash
+- [ ] Definição e implementação completa da distinção entre nova coleta e reimportação
 - [ ] Leitura de JSON nos formatos escolhidos
 - [ ] Suporte a outros formatos de entrada
 
 **Saída esperada:** importação reproduzível, com resultado consultável e sem duplicação indevida.
 
-**Estado:** parcial. A importação CSV de inventário está implementada, com validação, normalização, preservação dos dados originais, registro de rejeições e controle de reimportação. A leitura de JSON e o suporte a outros formatos ainda estão pendentes.
+**Estado:** parcial. A importação CSV de inventário está implementada, com validação, normalização, preservação dos dados originais, registro de rejeições e identificação de arquivos repetidos por hash. A distinção completa entre nova coleta e reimportação, a leitura de JSON e o suporte a outros formatos ainda dependem de implementação.
 
 ### Etapa 4 | Ativos e reconciliação
 
@@ -65,12 +68,13 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 - [x] Testes de comparação, busca de candidatas e integridade das decisões
 - [ ] Geração e persistência automática das avaliações
 - [ ] Identificação de correspondências conflitantes
+- [ ] Registro completo de atributos correspondentes, divergentes e indisponíveis
 - [ ] Integração da reconciliação ao fluxo de importação
-- [ ] Fluxo de substituição de decisão na aplicação
+- [ ] Fluxo de decisão e substituição de decisão na aplicação
 
-**Saída esperada:** analista consegue examinar associações sugeridas, consultar as evidências e decidir sobre os vínculos sem perder observações ou decisões anteriores.
+**Saída esperada:** o analista consegue examinar associações sugeridas, consultar as evidências e decidir sobre os vínculos sem perder observações ou decisões anteriores.
 
-**Estado:** parcial. A estrutura de dados, a comparação inicial e a busca de observações candidatas estão implementadas e testadas. A comparação distingue correspondências confirmadas e prováveis, mas ainda não identifica conflitos. As avaliações automáticas ainda não são geradas e persistidas durante a importação, e o fluxo de decisão na aplicação está pendente.
+**Estado:** parcial. A estrutura de dados, a comparação inicial e a busca de observações candidatas estão implementadas e testadas. A comparação distingue correspondências confirmadas e prováveis, mas ainda não identifica conflitos nem registra todas as categorias de evidência. As avaliações automáticas ainda não são geradas e persistidas durante a importação, e o fluxo de decisão na aplicação está pendente.
 
 ### Etapa 5 | Ocorrências
 
@@ -80,11 +84,12 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 - [x] Estados `OPEN`, `RESOLVED` e `DISMISSED`
 - [x] Relação com finding anterior em caso de recorrência
 - [ ] Regras automáticas de identificação
+- [ ] Criação e atualização de findings pelo fluxo da aplicação
 - [ ] Histórico de transições
 
 **Saída esperada:** divergências podem ser acompanhadas sem gerar duplicatas a cada coleta.
 
-**Estado:** modelo e restrições iniciais concluídos. A identificação automática e a operação dos findings ainda estão pendentes.
+**Estado:** modelos e restrições iniciais implementados. A identificação automática, a operação dos findings e o histórico de transições ainda estão pendentes.
 
 ### Etapa 6 | Investigações
 
@@ -111,24 +116,25 @@ O desenvolvimento seguirá as dependências do domínio. A primeira entrega não
 
 **Saída esperada:** detecções e correções permanecem rastreáveis ao longo de coletas.
 
-**Estado:** modelos, migração e testes concluídos. A entrada de dados, a remediação e os fluxos de consulta ainda estão pendentes.
+**Estado:** modelos, migração e testes implementados. A entrada de dados de scanners, a remediação e os fluxos de consulta ainda estão pendentes. Não existe integração com o NVD nesta etapa.
 
 ### Etapa 8 | Revisão e demonstração
 
-- [ ] Testes integrados
+- [x] Testes automatizados do back-end
+- [ ] Testes integrados do fluxo completo
 - [ ] Revisão de integridade histórica
 - [x] Dados fictícios identificados como demonstração
-- [ ] Tratamento de erros
-- [ ] Documentação de execução
+- [ ] Tratamento abrangente de erros
+- [x] Documentação de execução local
 - [ ] Revisão visual e de acessibilidade básica
 
 **Saída esperada:** versão demonstrável com fluxo completo e limitações conhecidas.
 
-**Estado:** parcial. Os dados fictícios para demonstração já estão disponíveis. A revisão do fluxo completo e os demais itens continuam pendentes.
+**Estado:** parcial. Os testes automatizados do back-end e os dados fictícios para demonstração já existem. A integração do fluxo completo, a revisão de integridade histórica e os demais itens continuam pendentes.
 
 ## 03 | Critérios para avançar
 
-Uma etapa não será considerada concluída apenas porque a tela ou o endpoint existe. O comportamento correspondente deverá ter testes e respeitar as regras de negócio.
+Uma etapa não será considerada concluída apenas porque a tela, o modelo ou o endpoint existe. O comportamento correspondente deverá ter testes e respeitar as regras de negócio.
 
 Em especial, antes de avançar para funcionalidades que dependem de reconciliação, a aplicação deverá provar que consegue preservar observações, distinguir reimportação de nova coleta e manter decisões históricas.
 
@@ -139,10 +145,11 @@ As avaliações automáticas deverão permanecer separadas das decisões humanas
 | Tema | Dependência |
 |---|---|
 | Importação | Definir os próximos formatos de entrada e seus respectivos mapeamentos |
-| Reconciliação | Validar critérios com amostras representativas |
-| Ausência | Definir a representação de escopo das coletas |
-| Vulnerabilidades | Escolher formato inicial de relatório |
-| NVD | Definir quando e como consultar a fonte externa |
+| Reimportação | Definir como distinguir nova coleta de reimportação, além da identificação de arquivos idênticos |
+| Reconciliação | Implementar e validar os critérios completos de classificação com amostras representativas |
+| Ausência | Definir a representação do escopo e da cobertura das coletas |
+| Vulnerabilidades | Escolher o formato inicial dos relatórios de scanners |
+| NVD | Definir se, quando e como consultar a fonte externa |
 
 ## 05 | Fora da primeira entrega
 
@@ -152,4 +159,4 @@ A ordem poderá ser ajustada quando testes com dados reais revelarem dependênci
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | PLANO DE IMPLEMENTAÇÃO | 0.3</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | PLANO DE IMPLEMENTAÇÃO | 0.4</sub>

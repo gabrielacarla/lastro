@@ -3,7 +3,7 @@
 
 > O registro mostra o que foi encontrado. O histórico ajuda a entender o que aconteceu.
 
-`DOCUMENTAÇÃO` | `REQUISITOS` | `VERSÃO 0.3`
+`DOCUMENTAÇÃO` | `REQUISITOS` | `VERSÃO 0.4`
 
 ---
 
@@ -67,13 +67,26 @@ Um registro recebido representa o que uma fonte informou. Ele não representa, a
 
 O Lastro deverá comparar os atributos disponíveis para avaliar possíveis correspondências. Entre eles estão hostname, endereço IP, endereço MAC, sistema operacional, identificadores específicos da fonte e histórico de observações.
 
-Nenhum desses atributos deverá ser utilizado isoladamente como identificação definitiva.
+Nenhum atributo isolado deverá ser utilizado como identificação definitiva. A avaliação deverá considerar a combinação dos identificadores disponíveis e preservar as informações que sustentam o resultado.
 
-| Resultado da avaliação | Interpretação |
+As classificações obedecerão aos seguintes critérios:
+
+| Classificação | Critério |
 |---|---|
-| `CONFIRMED` | Os atributos sustentam uma correspondência |
-| `PROBABLE` | Existem indícios, mas falta validação |
-| `CONFLICTING` | As informações apresentam incompatibilidades |
+| `CONFIRMED` | Hostname e MAC correspondem, sem divergência nesses identificadores principais |
+| `PROBABLE` | Hostname ou MAC corresponde e não há divergência no outro identificador principal disponível |
+| `CONFLICTING` | Há correspondência em um identificador principal e divergência no outro, quando ambos estão disponíveis |
+
+A divergência de endereço IP deverá ser registrada como divergência de atributo, mas não determinará sozinha uma classificação `CONFLICTING`. Endereços IP podem mudar ou ser reutilizados.
+
+Atributos ausentes deverão ser tratados como indisponíveis, não como divergências. A ausência de informação não constitui evidência de incompatibilidade.
+
+As justificativas de cada avaliação deverão permitir identificar:
+
+- Atributos correspondentes
+- Atributos divergentes
+- Atributos indisponíveis
+- Explicação dos critérios que sustentaram a classificação
 
 Essa classificação representa a avaliação dos dados, não uma decisão humana. Uma correspondência provável poderá ser confirmada, rejeitada ou mantida pendente pelo analista. Cada decisão deverá registrar resultado, justificativa e data.
 
@@ -81,7 +94,7 @@ A busca por candidatos deverá considerar observações associadas a decisões h
 
 O modelo `ReconciliationAssessment` deverá manter a observação analisada, o ativo candidato, a classificação, as justificativas e a data da avaliação, de forma independente das decisões humanas.
 
-Na implementação atual, a comparação inicial utiliza hostname, MAC e IP e retorna as classificações `CONFIRMED` e `PROBABLE`. A busca de candidatos considera hostname e MAC, sem utilizar IP isoladamente. A identificação de conflitos ainda não está implementada. A geração e a persistência automática das avaliações também ainda não estão integradas ao fluxo de importação.
+Na implementação atual, a comparação inicial utiliza hostname, MAC e IP e retorna as classificações `CONFIRMED` e `PROBABLE`. A busca de candidatos considera hostname e MAC, sem utilizar IP isoladamente. A classificação `CONFLICTING`, o registro estruturado dos atributos correspondentes, divergentes e indisponíveis e a integração da geração e persistência automática das avaliações ao fluxo de importação ainda não estão implementados.
 
 > **Não encontrar uma correspondência não significa encontrar um ativo novo.** Uma observação poderá permanecer sem associação confirmada até que existam elementos suficientes.
 
@@ -247,6 +260,6 @@ Até que essas decisões sejam concluídas, o comportamento deverá ser conserva
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REQUISITOS | 0.3</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REQUISITOS | 0.4</sub>
 
 <sub>Documento em consolidação. Os comportamentos descritos representam decisões de projeto, não funcionalidades já implementadas ou testadas.</sub>

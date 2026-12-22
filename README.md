@@ -1,5 +1,7 @@
 ﻿# LASTRO
 
+**English version:** [Read this README in English](README.en.md)
+
 O Lastro é uma ferramenta local para investigar inconsistências entre registros de inventário, CMDB e ferramentas de descoberta e segurança.
 
 A proposta é reunir observações de diferentes fontes, comparar informações sobre ativos e preservar as evidências que permitem entender quando e por que os registros deixaram de corresponder.
@@ -31,22 +33,14 @@ A API já permite cadastrar fontes de dados e importar arquivos CSV de inventár
 
 A camada de reconciliação já possui uma comparação inicial entre observações, com classificações de correspondência confirmada ou provável, além da busca de observações candidatas associadas a decisões humanas confirmadas e ativas. As avaliações automáticas são mantidas separadas das decisões do analista.
 
-A integração da reconciliação ao fluxo de importação, a geração e persistência automática das avaliações e a identificação de inconsistências ainda serão implementadas.
+A integração da reconciliação ao fluxo de importação, a geração e persistência automática das avaliações e a identificação de correspondências conflitantes ainda serão implementadas.
 
 A importação de JSON e o acompanhamento de remediações também permanecem planejados.
 
 ## Documentação
 
-- [Arquitetura](docs/arquitetura.md)
-- [Regras de negócio](docs/regras-de-negócio.md)
-- [Modelo de dados](docs/modelo-de-dados.md)
-- [Fluxo de investigação](docs/fluxo-de-investigação.md)
-- [Requisitos](docs/requisitos.md)
-- [Plano de implementação](docs/plano-de-implementação.md)
-
-As decisões arquiteturais estão registradas em [docs/decisões](docs/decisões/).
-
-O código-fonte utiliza nomes em inglês, enquanto a documentação do projeto é mantida em português.
+- [Português (pt-br)](docs/pt-br/README.md)
+- [English (en)](docs/en/README.md)
 
 ## Tecnologias
 
@@ -117,7 +111,8 @@ lastro/
 ├── data/
 │   └── samples/
 └── docs/
-    └── decisões/
+    ├── en/
+    └── pt-br/
 ```
 
 ## Dados de demonstração
@@ -132,4 +127,4 @@ Os arquivos utilizam endereços IP reservados para documentação e não represe
 
 ## Licença
 
-Distribuído sob a licença Apache 2.0. Consulte o arquivo [LICENSE](LICENSE).
+Distribuído sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE).

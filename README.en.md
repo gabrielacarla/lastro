@@ -1,0 +1,130 @@
+﻿# LASTRO
+
+**Versão em português:** [Leia este README em português](README.md)
+
+Lastro is a local tool for investigating inconsistencies across inventory records, CMDBs, and discovery and security tools.
+
+Its purpose is to bring together observations from different sources, compare asset information, and preserve the evidence needed to understand when and why records stopped matching.
+
+## The problem
+
+Information about the same asset may appear differently depending on the tool, collection date, and record source.
+
+An IP address may change, a hostname may be reused, and a machine may disappear from a particular collection without necessarily having been decommissioned.
+
+Lastro treats these situations as matters for investigation, not as automatic conclusions.
+
+## Project principles
+
+- Asset reconciliation based on multiple attributes
+- History of observations received from each source
+- Preservation of original data and its provenance
+- Distinction between confirmed, probable, and conflicting matches
+- Recording of analyst decisions and justifications
+- Evidence linked to identified inconsistencies
+
+An observation does not automatically represent a new asset. Likewise, a discrepancy between records is not, by itself, enough to establish that a problem exists.
+
+## Development
+
+The project is under development. The back-end and database structure include models and migrations for data sources, collections, observations, reconciliation decisions, automated assessments, findings, and vulnerability records.
+
+The API already supports registering data sources and importing inventory CSV files. The processing workflow validates records, calculates the file hash, preserves original data, normalizes known fields, and records rejected entries.
+
+The reconciliation layer already includes an initial comparison between observations, with confirmed or probable match classifications, as well as a search for candidate observations associated with active, human-confirmed decisions. Automated assessments are kept separate from analyst decisions.
+
+Integrating reconciliation into the import workflow, automatically generating and persisting assessments, and detecting conflicting matches are still pending implementation.
+
+JSON import and remediation tracking are also planned.
+
+## Documentation
+
+- [Português (pt-br)](docs/pt-br/README.md)
+- [English (en)](docs/en/README.md)
+
+## Technologies
+
+**Back-end:** Python, FastAPI, SQLAlchemy, and Pydantic
+
+**Database:** PostgreSQL
+
+**Migrations:** Alembic
+
+**Local infrastructure:** Docker and Docker Compose
+
+**Planned front-end:** React, TypeScript, and Vite
+
+**Testing:** Pytest and Vitest
+
+## Local setup
+
+The environment uses Docker Compose to start the API and PostgreSQL.
+
+Create your `.env` file from the example:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Start the services:
+
+```powershell
+docker compose up --build -d
+```
+
+Apply database migrations:
+
+```powershell
+docker compose exec api alembic upgrade head
+```
+
+The interactive API documentation will be available at:
+
+http://localhost:8000/docs
+
+Check the API health:
+
+http://localhost:8000/health
+
+Check the database connection:
+
+http://localhost:8000/health/database
+
+Run the tests:
+
+```powershell
+docker compose exec api python -m pytest -v
+```
+
+## Structure
+
+```text
+lastro/
+├── backend/
+│   ├── alembic/
+│   │   └── versions/
+│   ├── app/
+│   │   ├── models/
+│   │   ├── routers/
+│   │   └── services/
+│   └── tests/
+├── data/
+│   └── samples/
+└── docs/
+    ├── en/
+    └── pt-br/
+```
+
+## Sample data
+
+The files in `data/samples/` contain fictional records for testing and demonstrating Lastro.
+
+- [Data and scenario descriptions](data/samples/README.md)
+- `inventario.csv`: records from an inventory source
+- `discovery.csv`: records from a discovery source
+
+The files use IP addresses reserved for documentation and do not represent real devices or environments.
+
+## License
+
+Distributed under the MIT License. See the [LICENSE](LICENSE) file.
