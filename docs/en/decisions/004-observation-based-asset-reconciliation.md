@@ -1,6 +1,6 @@
-﻿# ADR 004 | Observation-Based Asset Reconciliation
+# ADR 004 | Observation-Based Asset Reconciliation
 
-`ARCHITECTURAL DECISION` | `ACCEPTED` | `VERSION 0.2`
+`ARCHITECTURAL DECISION` | `ACCEPTED` | `VERSION 0.3`
 
 ## Context
 
@@ -12,7 +12,7 @@ It is also necessary to distinguish an automated matching assessment from a deci
 
 Treat each incoming record as an independent observation. Evaluate matches using multiple attributes and separate automated classification from human decision-making.
 
-The automated assessment will be recorded separately from the analyst's decision. Its expected classifications are confirmed, probable, and conflicting matches.
+The automated assessment will be recorded separately from the analyst's decision. Its expected classifications are confirmed, probable, and conflicting matches. Each assessment must preserve the analyzed observation, candidate asset, and specific candidate observation used in the comparison.
 
 The analyst's decision may remain pending, be confirmed, or be rejected. An observation may remain without a confirmed association.
 
@@ -29,4 +29,4 @@ Superseded decisions must remain in the history without continuing to be conside
 - An observation cannot have more than one active confirmed association
 - Automated assessments will not be treated as facts or human decisions
 - Matching criteria must be validated using representative data
-- Conflict detection is implemented in the comparison between observations, but automatic assessment generation and persistence have not yet been integrated into the import workflow
+- Observation comparison and automated assessment generation are integrated into CSV import for valid observations that meet the matching criteria

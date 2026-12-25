@@ -1,7 +1,7 @@
-﻿# LASTRO
+# LASTRO
 ### Investigation Flow
 
-`DOCUMENTATION` | `INVESTIGATION FLOW` | `VERSION 0.4`
+`DOCUMENTATION` | `INVESTIGATION FLOW` | `VERSION 0.5`
 
 ---
 
@@ -19,10 +19,10 @@ flowchart TD
     C -->|Yes| E["Calculate hash and check for duplicates"]
     E --> F["Register import"]
     F --> G["Preserve accepted observations"]
-    G --> H["Review import result"]
-    H -.-> I["Search for candidate observations"]
-    I -.-> J["Compare available attributes"]
-    J -.-> K["Generate automated assessments"]
+    G --> I["Search for candidate observations"]
+    I --> J["Compare available attributes"]
+    J --> K["Generate automated assessments"]
+    K --> H["Review import result"]
     K -.-> L["Review and decide association"]
     L -.-> M["Identify discrepancies"]
     M -.-> N["Create or update finding"]
@@ -31,7 +31,7 @@ flowchart TD
     P -.-> Q["Record conclusion and history"]
 ```
 
-Solid lines represent the implemented import workflow. Dashed lines represent activities that are not yet integrated into the complete process. Some of these activities already have isolated implementations, such as candidate search, observation comparison, and the persistence models for assessments and decisions.
+Solid lines represent the implemented import and automated assessment generation workflow. Dashed lines represent activities that still require development or integration, such as human decisions about associations and the subsequent investigation steps.
 
 ## 02 | Receiving and validating data
 
@@ -49,11 +49,11 @@ JSON import has not yet been implemented.
 
 Each accepted record creates an observation linked to its data source and import batch. The observation preserves normalized attributes, original data, and the timestamp provided by the source.
 
-The candidate search considers only observations associated with active, human-confirmed decisions. A decision is considered active when its status is `CONFIRMED` and it has not been superseded by another decision.
+The candidate search considers exclusively observations associated with active, human-confirmed decisions. A decision is considered active when `status = CONFIRMED` and `superseded_by_id IS NULL`. Previous automated assessments are not used as identity confirmation or as a source of new candidates.
 
 The search uses hostname or MAC address to locate possible matches. An IP address alone is not sufficient to identify an asset. Candidate observations are grouped by asset, allowing related historical records to be reviewed.
 
-The comparison between observations considers hostname, MAC address, and IP address. At least one matching principal identifier (hostname or MAC address) is required to produce an assessment.
+The comparison between observations considers hostname and MAC address as principal identifiers, and IP address as a complementary attribute. At least one matching principal identifier is required to produce an assessment.
 
 The comparison supports three classifications:
 
@@ -63,15 +63,23 @@ The comparison supports three classifications:
 
 IP address differences are recorded as attribute divergences, but do not determine the classification on their own. An IP address match without a hostname or MAC address match is not sufficient to produce an assessment.
 
-The comparison records matching, divergent, and unavailable attributes in separate groups. Each recorded attribute includes a description explaining the comparison result. Missing information is treated as unavailable, not as a divergence.
+Each comparison records three groups of information:
+
+- `matching_attributes`: attributes that match between the observations
+- `divergent_attributes`: available attributes with different values
+- `unavailable_attributes`: attributes missing from at least one observation and therefore unavailable for comparison
+
+Each recorded attribute includes a description explaining its classification. These details form the assessment reasons and are stored in a JSON structure. Missing information is treated as unavailable, not as a divergence.
 
 The comparison does not use the operating system or observation timestamp as classification criteria.
 
-The `ReconciliationAssessment` model can store the classification, structured assessment reasons, analyzed observation, candidate asset, and assessment timestamp. However, automatic assessment generation and persistence have not yet been integrated into the import workflow.
+The `ReconciliationAssessment` model stores the classification, assessment reasons, analyzed observation, candidate asset, the specific candidate observation used in the comparison, and the assessment timestamp.
+
+During CSV import, each new valid observation is compared with candidate observations associated with active, human-confirmed decisions. An assessment is generated for each pair that meets the matching criteria. Assessment generation and persistence occur within the same transaction as the import. Reimports of previously recognized files do not generate new assessments.
 
 The `ReconciliationDecision` model keeps human decisions separate from automated assessments. It records the status, justification, decision date, and any previous decision it supersedes.
 
-The analyst interface and decision workflow have not yet been implemented. Once developed, they must allow attribute comparison, access to original source data, and preservation of association history.
+The analyst interface and decision workflow have not yet been implemented. Once developed, they must allow analysts to review automated assessments, compare attributes, access original source data, and preserve association history. The automated `CONFIRMED` classification does not create or confirm a human decision.
 
 ## 04 | Identifying discrepancies
 
@@ -126,4 +134,4 @@ If the data does not allow one of these questions to be answered, the interface 
 
 ---
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | INVESTIGATION FLOW | 0.4</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | INVESTIGATION FLOW | 0.5</sub>

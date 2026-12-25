@@ -1,7 +1,7 @@
-﻿# LASTRO
+# LASTRO
 ### Fluxo de investigação
 
-`DOCUMENTAÇÃO` | `FLUXO DE INVESTIGAÇÃO` | `VERSÃO 0.4`
+`DOCUMENTAÇÃO` | `FLUXO DE INVESTIGAÇÃO` | `VERSÃO 0.5`
 
 ---
 
@@ -19,10 +19,10 @@ flowchart TD
     C -->|Sim| E["Calcular hash e verificar repetição"]
     E --> F["Registrar importação"]
     F --> G["Preservar observações aceitas"]
-    G --> H["Consultar resultado da importação"]
-    H -.-> I["Buscar observações candidatas"]
-    I -.-> J["Comparar atributos disponíveis"]
-    J -.-> K["Gerar avaliações automáticas"]
+    G --> I["Buscar observações candidatas"]
+    I --> J["Comparar atributos disponíveis"]
+    J --> K["Gerar avaliações automáticas"]
+    K --> H["Consultar resultado da importação"]
     K -.-> L["Analisar e decidir associação"]
     L -.-> M["Identificar divergências"]
     M -.-> N["Criar ou atualizar ocorrência"]
@@ -31,7 +31,7 @@ flowchart TD
     P -.-> Q["Registrar conclusão e histórico"]
 ```
 
-As etapas contínuas representam o fluxo de importação já implementado. As etapas tracejadas representam atividades que ainda não estão integradas ao percurso completo. Algumas dessas atividades já possuem implementação isolada, mas ainda dependem de integração para compor o fluxo de investigação.
+As etapas contínuas representam o fluxo de importação e geração de avaliações automáticas já implementado. As etapas tracejadas representam atividades que ainda dependem de desenvolvimento ou integração, como a decisão humana sobre as associações e as etapas posteriores da investigação.
 
 ## 02 | Recebimento e validação
 
@@ -49,7 +49,7 @@ A importação de JSON ainda não está implementada.
 
 Cada registro aceito gera uma observação vinculada à fonte e ao lote de importação. A observação preserva os atributos normalizados, os dados originais e o horário informado pela origem.
 
-A busca de observações candidatas considera apenas observações associadas a decisões humanas confirmadas e ativas. Uma decisão é considerada ativa quando possui status `CONFIRMED` e não foi substituída por outra.
+A busca de observações candidatas considera exclusivamente observações associadas a decisões humanas confirmadas e ativas. Uma decisão é considerada ativa quando possui `status = CONFIRMED` e `superseded_by_id IS NULL`. Avaliações automáticas anteriores não são utilizadas como confirmação de identidade nem como origem de novos candidatos.
 
 A busca utiliza hostname ou MAC para localizar possíveis correspondências. O endereço IP, isoladamente, não é suficiente para identificar um ativo. As observações candidatas são agrupadas por ativo, permitindo consultar registros históricos relacionados.
 
@@ -75,11 +75,13 @@ Cada atributo registrado inclui uma descrição que explica o motivo de sua clas
 
 A comparação não utiliza o sistema operacional ou o horário de observação como critérios de classificação.
 
-O modelo `ReconciliationAssessment` permite armazenar a classificação, as razões da avaliação, a observação analisada, o ativo candidato e o horário da avaliação. A estrutura de persistência já existe, mas a geração e a persistência automática dessas avaliações ainda não estão integradas à importação.
+O modelo `ReconciliationAssessment` permite armazenar a classificação, as razões da avaliação, a observação analisada, o ativo candidato, a observação candidata específica utilizada na comparação e o horário da avaliação.
+
+Durante a importação CSV, cada nova observação válida é comparada com as observações candidatas vinculadas a decisões humanas confirmadas e ativas. Uma avaliação é gerada para cada par que atende aos critérios de correspondência. A geração e a persistência das avaliações ocorrem na mesma transação da importação. Reimportações de arquivos já reconhecidos não geram novas avaliações.
 
 O modelo `ReconciliationDecision` mantém as decisões humanas separadas das avaliações automáticas. Ele registra o status, a justificativa, a data da decisão e a eventual substituição de uma decisão anterior.
 
-A interface e o fluxo de decisão pelo analista ainda não foram implementados. Quando desenvolvidos, deverão permitir comparar atributos, consultar os dados originais e preservar o histórico das associações.
+A interface e o fluxo de decisão pelo analista ainda não foram implementados. Quando desenvolvidos, deverão permitir consultar as avaliações automáticas, comparar atributos, consultar os dados originais e preservar o histórico das associações. A classificação automática `CONFIRMED` não cria nem confirma uma decisão humana.
 
 ## 04 | Identificação da divergência
 
@@ -134,4 +136,4 @@ Se os dados não permitirem responder a uma dessas perguntas, a interface dever�
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | FLUXO DE INVESTIGAÇÃO | 0.4</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | FLUXO DE INVESTIGAÇÃO | 0.5</sub>

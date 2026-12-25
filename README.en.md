@@ -1,4 +1,4 @@
-﻿# LASTRO
+# LASTRO
 
 **Versão em português:** [Leia este README em português](README.md)
 
@@ -33,7 +33,7 @@ The API already supports registering data sources and importing inventory CSV fi
 
 The reconciliation layer compares observations using hostname, MAC address, and IP address, classifying matches as confirmed, probable, or conflicting. The comparison separately records matching, divergent, and unavailable attributes. Hostname and MAC address are the principal identifiers; IP address is complementary, and an IP divergence does not independently determine a conflict.
 
-Candidate observation searches consider only associations based on active, human-confirmed decisions. Automated assessments remain separate from analyst decisions. Automatic assessment generation and persistence have not yet been integrated into the import workflow.
+Candidate observation searches consider only observations associated with active, human-confirmed decisions. Automated assessments remain separate from analyst decisions. During CSV import, each new valid observation is compared with eligible candidate observations. Assessments that meet the matching criteria are generated and persisted in the same transaction as the import, also recording the candidate observation used. Reimports of previously recognized files do not generate new assessments.
 
 JSON import and remediation tracking are also planned.
 

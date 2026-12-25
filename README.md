@@ -1,4 +1,4 @@
-﻿# LASTRO
+# LASTRO
 
 **English version:** [Read this README in English](README.en.md)
 
@@ -33,7 +33,7 @@ A API já permite cadastrar fontes de dados e importar arquivos CSV de inventár
 
 A camada de reconciliação compara observações por hostname, MAC e IP, classificando correspondências como confirmadas, prováveis ou conflitantes. A comparação registra separadamente os atributos correspondentes, divergentes e indisponíveis. Hostname e MAC são identificadores principais; IP é complementar e sua divergência não determina um conflito isoladamente.
 
-A busca de observações candidatas considera apenas associações humanas confirmadas e ativas. As avaliações automáticas permanecem separadas das decisões do analista. A geração e persistência automática dessas avaliações ainda não estão integradas ao fluxo de importação.
+A busca de observações candidatas considera apenas associações humanas confirmadas e ativas. As avaliações automáticas permanecem separadas das decisões do analista. Durante a importação CSV, cada nova observação válida é comparada com as observações candidatas elegíveis. As avaliações que atendem aos critérios de correspondência são geradas e persistidas na mesma transação da importação, registrando também a observação candidata utilizada. Reimportações de arquivos já reconhecidos não geram novas avaliações.
 
 A importação de JSON e o acompanhamento de remediações também permanecem planejados.
 

@@ -10,7 +10,16 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AssetObservation, ImportBatch, ImportBatchStatus
+from app.models import (
+    AssetObservation,
+    ImportBatch,
+    ImportBatchStatus,
+    ReconciliationAssessment,
+)
+from app.services.reconciliation import (
+    compare_observations,
+    find_candidate_observations,
+)
 
 
 CSV_COLUMNS = {
@@ -189,6 +198,39 @@ def parse_csv(content: bytes) -> list[dict[str, str | None]]:
         ) from exc
 
 
+def generate_reconciliation_assessments(
+    db: Session,
+    observations: list[AssetObservation],
+) -> None:
+    for observation in observations:
+        candidates_by_asset = find_candidate_observations(
+            db,
+            observation,
+        )
+
+        for asset_id, candidate_observations in candidates_by_asset.items():
+            for candidate_observation in candidate_observations:
+                comparison = compare_observations(
+                    observation,
+                    candidate_observation,
+                )
+
+                if comparison is None:
+                    continue
+
+                classification, reasons = comparison
+
+                db.add(
+                    ReconciliationAssessment(
+                        observation=observation,
+                        candidate_observation=candidate_observation,
+                        candidate_asset_id=asset_id,
+                        classification=classification,
+                        reasons=reasons,
+                    )
+                )
+
+
 def import_csv(
     db: Session,
     *,
@@ -292,6 +334,9 @@ def import_csv(
 
     if observations:
         db.add_all(observations)
+        db.flush()
+
+        generate_reconciliation_assessments(db, observations)
 
     batch.processed_records = len(observations)
     batch.error_details = {"rows": errors} if errors else None

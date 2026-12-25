@@ -7,11 +7,16 @@ from sqlalchemy.orm import Session
 
 from app.database import engine
 from app.models import (
+    Asset,
     AssetObservation,
     DataSource,
     DataSourceType,
     ImportBatch,
     ImportBatchStatus,
+    ReconciliationAssessment,
+    ReconciliationClassification,
+    ReconciliationDecision,
+    ReconciliationDecisionStatus,
     ScanExecution,
     ScanExecutionStatus,
 )
@@ -68,6 +73,32 @@ def scan_execution(db_session, inventory_source):
 
     return scan
 
+
+@pytest.fixture
+def confirmed_candidate(db_session, inventory_source):
+    asset = Asset()
+    observation = AssetObservation(
+        data_source=inventory_source,
+        raw_data={},
+        hostname="server-01",
+        ip_address="192.168.1.10",
+        mac_address="00:11:22:33:44:55",
+        operating_system="Linux",
+    )
+
+    db_session.add_all([asset, observation])
+    db_session.flush()
+
+    decision = ReconciliationDecision(
+        asset=asset,
+        observation=observation,
+        status=ReconciliationDecisionStatus.CONFIRMED,
+    )
+
+    db_session.add(decision)
+    db_session.flush()
+
+    return asset, observation
 
 def csv_content(*rows):
     header = (
@@ -435,3 +466,111 @@ def test_rejects_csv_without_records(
             filename="vazio.csv",
             content=content,
         )
+
+def test_generates_assessment_with_candidate_observation_provenance(
+    db_session,
+    inventory_source,
+    confirmed_candidate,
+):
+    candidate_asset, candidate_observation = confirmed_candidate
+    content = csv_content(
+        "record-2,server-01,192.168.1.20,00:11:22:33:44:55,"
+        "Linux,2026-12-08T11:00:00Z"
+    )
+
+    batch, duplicate = import_csv(
+        db_session,
+        data_source_id=inventory_source.id,
+        filename="discovery.csv",
+        content=content,
+    )
+
+    imported_observation = db_session.scalar(
+        select(AssetObservation).where(
+            AssetObservation.import_batch_id == batch.id
+        )
+    )
+    assessment = db_session.scalar(
+        select(ReconciliationAssessment).where(
+            ReconciliationAssessment.observation_id
+            == imported_observation.id
+        )
+    )
+
+    assert duplicate is False
+    assert imported_observation is not None
+    assert assessment is not None
+    assert assessment.candidate_asset_id == candidate_asset.id
+    assert assessment.candidate_observation_id == candidate_observation.id
+    assert (
+        assessment.classification
+        == ReconciliationClassification.CONFIRMED
+    )
+    assert assessment.reasons["divergent_attributes"] == [
+        {
+            "attribute": "ip_address",
+            "description": "Endereço IP divergente entre as observações.",
+        }
+    ]
+
+
+def test_does_not_generate_duplicate_assessments_when_file_is_reimported(
+    db_session,
+    inventory_source,
+    confirmed_candidate,
+):
+    content = csv_content(
+        "record-2,server-01,192.168.1.20,00:11:22:33:44:55,"
+        "Linux,2026-12-08T11:00:00Z"
+    )
+
+    first_batch, first_duplicate = import_csv(
+        db_session,
+        data_source_id=inventory_source.id,
+        filename="discovery.csv",
+        content=content,
+    )
+    second_batch, second_duplicate = import_csv(
+        db_session,
+        data_source_id=inventory_source.id,
+        filename="outro-nome.csv",
+        content=content,
+    )
+
+    total_assessments = db_session.scalar(
+        select(func.count(ReconciliationAssessment.id))
+    )
+
+    assert first_duplicate is False
+    assert second_duplicate is True
+    assert second_batch.id == first_batch.id
+    assert total_assessments == 1
+
+
+def test_does_not_generate_assessments_without_confirmed_candidates(
+    db_session,
+    inventory_source,
+):
+    content = csv_content(
+        "record-1,server-01,192.168.1.10,00:11:22:33:44:55,"
+        "Linux,2026-12-08T10:00:00Z"
+    )
+
+    batch, duplicate = import_csv(
+        db_session,
+        data_source_id=inventory_source.id,
+        filename="inventario.csv",
+        content=content,
+    )
+
+    total_assets = db_session.scalar(
+        select(func.count(Asset.id))
+    )
+    total_assessments = db_session.scalar(
+        select(func.count(ReconciliationAssessment.id))
+    )
+
+    assert duplicate is False
+    assert batch.processed_records == 1
+    assert total_assets == 0
+    assert total_assessments == 0

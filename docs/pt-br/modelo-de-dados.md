@@ -1,6 +1,6 @@
-﻿# LASTRO
+# LASTRO
 ### Modelo de dados
-`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.5`
+`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.6`
 
 ## 1. Visão geral
 
@@ -155,6 +155,7 @@ Representa uma avaliação automática da possível correspondência entre uma o
 | `id` | UUID | Sim | Identificador da avaliação |
 | `observation_id` | UUID | Sim | Observação analisada |
 | `candidate_asset_id` | UUID | Sim | Ativo candidato |
+| `candidate_observation_id` | UUID | Não | Observação candidata utilizada na comparação |
 | `classification` | ENUM | Sim | Classificação da correspondência |
 | `reasons` | JSONB | Sim | Atributos comparados e justificativas da avaliação |
 | `evaluated_at` | TIMESTAMPTZ | Sim | Momento da avaliação |
@@ -183,11 +184,15 @@ O campo `reasons` utiliza JSONB para separar os atributos avaliados em três gru
 
 Cada item contém o nome do atributo e uma descrição do resultado da comparação.
 
-Uma observação pode possuir várias avaliações, inclusive para diferentes ativos candidatos. Não existe, atualmente, uma restrição de unicidade que limite a quantidade de avaliações por observação ou candidato.
+Uma observação pode possuir várias avaliações, inclusive para diferentes observações candidatas do mesmo ativo. Cada avaliação registra o ativo candidato e a observação específica utilizada na comparação, preservando a procedência da evidência. Não existe uma restrição de unicidade que limite a quantidade de avaliações por combinação de observação analisada e observação candidata.
+
+Durante a importação CSV, as observações válidas são comparadas com observações vinculadas a decisões humanas confirmadas e ativas. Uma avaliação é criada para cada par que atende aos critérios de correspondência. A geração e a persistência das avaliações ocorrem na mesma transação da importação. Reimportações de arquivos já reconhecidos não geram novas avaliações.
+
+O campo `candidate_observation_id` é opcional para preservar avaliações históricas cuja observação candidata não pode ser determinada com segurança.
 
 A classificação `confirmed` representa o resultado da avaliação automática. Ela não equivale a uma decisão humana e não estabelece, por si só, uma associação definitiva entre observação e ativo.
 
-O modelo permite armazenar as avaliações, mas a geração e persistência automáticas ainda não estão integradas ao fluxo de importação.
+Cada avaliação registra a observação analisada, o ativo candidato e, quando disponível, a observação específica utilizada como evidência da comparação. Uma observação pode possuir várias avaliações, inclusive para diferentes observações candidatas do mesmo ativo. Não existe uma restrição de unicidade que limite a quantidade de avaliações por combinação de observação analisada e candidata.
 
 ### 4.2. ReconciliationDecision
 
@@ -395,6 +400,7 @@ erDiagram
         uuid id PK
         uuid observation_id FK
         uuid candidate_asset_id FK
+        uuid candidate_observation_id FK
         reconciliation_classification classification
         jsonb reasons
         timestamptz evaluated_at
@@ -459,6 +465,8 @@ erDiagram
     IMPORT_BATCHES o|--o{ ASSET_OBSERVATIONS : recebe
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_ASSESSMENTS : avaliada
     ASSETS ||--o{ RECONCILIATION_ASSESSMENTS : candidata
+    ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : observacao_candidata
+    ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : observacao candidata
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_DECISIONS : avaliada
     ASSETS ||--o{ RECONCILIATION_DECISIONS : associada
     RECONCILIATION_DECISIONS o|--o{ RECONCILIATION_DECISIONS : substitui
@@ -634,4 +642,4 @@ Algumas definições dependem da implementação dos próximos fluxos:
 
 Essas definições deverão considerar os formatos reais das fontes e os cenários de investigação, sem presumir atributos ou comportamentos que ainda não foram implementados.
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.5</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.6</sub>

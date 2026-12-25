@@ -1,7 +1,7 @@
 # LASTRO
 ### Regras de negócio
 
-`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.5`
+`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.6`
 
 ---
 
@@ -33,7 +33,7 @@ Uma importação parcialmente válida poderá armazenar os registros aceitos e r
 
 O Lastro deverá avaliar atributos em conjunto. IP, hostname ou MAC isolados não determinam identidade.
 
-A busca por candidatos deverá considerar observações associadas a decisões humanas confirmadas e vigentes. Avaliações automáticas anteriores não deverão ser utilizadas como confirmação de identidade nem como origem de novos candidatos.
+A busca por candidatos deverá considerar exclusivamente observações associadas a decisões humanas confirmadas e ativas. Uma decisão será considerada ativa quando possuir `status = CONFIRMED` e `superseded_by_id IS NULL`. Avaliações automáticas anteriores não deverão ser utilizadas como confirmação de identidade nem como origem de novos candidatos.
 
 A comparação de identidade deverá considerar hostname e MAC como identificadores principais. O IP poderá contribuir como evidência complementar, mas não deverá determinar identidade isoladamente.
 
@@ -54,9 +54,11 @@ As regras de classificação deverão observar os seguintes critérios:
 - Diferenças de IP deverão ser registradas como divergências de atributo, mas não determinarão sozinhas a classificação `CONFLICTING`
 - Correspondência exclusiva de IP não será suficiente para gerar uma avaliação de identidade
 
-Cada avaliação deverá registrar os atributos correspondentes, divergentes e indisponíveis para comparação, além dos motivos que sustentam sua classificação.
+Cada avaliação deverá registrar os atributos correspondentes, divergentes e indisponíveis para comparação, além dos motivos que sustentam sua classificação. Também deverá preservar a referência à observação candidata específica utilizada na comparação, além do ativo candidato.
 
-A classificação automática não equivale à decisão do analista. Uma avaliação deverá manter seus critérios e justificativas separados da decisão humana.
+Durante a importação CSV, cada nova observação válida deverá ser comparada com as observações candidatas vinculadas a decisões humanas confirmadas e ativas. Uma avaliação deverá ser gerada para cada par que atender aos critérios de correspondência. A geração e a persistência deverão ocorrer na mesma transação da importação. Reimportações de arquivos já reconhecidos não deverão gerar novas avaliações.
+
+A classificação automática não equivale à decisão do analista. Uma avaliação deverá manter seus critérios e justificativas separados da decisão humana. A classificação `CONFIRMED` representa somente o resultado da comparação automática e não cria nem confirma uma decisão humana.
 
 A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato.
 
@@ -147,7 +149,7 @@ As regras anteriores definem o comportamento esperado. O estado atual do código
 | Classificações automáticas | `CONFIRMED`, `PROBABLE` e `CONFLICTING` implementadas na comparação |
 | Identificação de conflitos | Implementada na comparação entre identificadores principais |
 | Registro de atributos | Implementado para atributos correspondentes, divergentes e indisponíveis, com justificativas |
-| Persistência de avaliações | Modelo e persistência disponíveis, mas sem geração automática integrada à importação |
+| Persistência de avaliações | Geração e persistência automáticas integradas à importação CSV, com registro da observação candidata utilizada |
 | Decisões humanas | Modelo, estados e preservação de histórico implementados; fluxo de decisão pela API e interface ainda pendente |
 | Identificação automática de ocorrências | Ainda não implementada |
 | Investigações | Planejadas |
@@ -157,4 +159,4 @@ A evolução da implementação deverá respeitar as regras deste documento. Uma
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.5</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.6</sub>

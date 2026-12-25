@@ -1,4 +1,4 @@
-﻿# LASTRO
+# LASTRO
 ### Implementation Plan
 
 `DOCUMENTATION` | `IMPLEMENTATION PLAN` | `VERSION 0.4`
@@ -68,13 +68,13 @@ The checkboxes indicate the current implementation status in the back-end. A sta
 - [x] Recording of matching, divergent, and unavailable attributes
 - [x] Search for candidate observations linked to active, human-confirmed decisions
 - [x] Tests for comparison, candidate search, and decision integrity
-- [ ] Automatic assessment generation and persistence
-- [ ] Integration of reconciliation into the import workflow
+- [x] Automatic assessment generation and persistence
+- [x] Integration of reconciliation into the import workflow
 - [ ] Decision and decision replacement workflow in the application
 
 **Expected outcome:** the analyst can review suggested associations, inspect evidence, and decide on links without losing previous observations or decisions.
 
-**Status:** partial. The models, comparison between observations, classification of confirmed, probable, and conflicting matches, structured recording of evaluated attributes, and candidate search are implemented and tested. Hostname and MAC address are the principal identifiers; IP address is complementary, and IP divergences do not independently determine conflicts. Automatic assessment generation and persistence during import, as well as the application decision workflow, are still pending.
+**Status:** partial. The models, comparison, classification, structured recording of attributes, and candidate search are implemented and tested. During CSV import, new valid observations are compared with candidate observations linked to active, human-confirmed decisions. The resulting assessments are persisted in the same transaction as the import and record the candidate observation used, preserving evidence provenance. Hostname and MAC address are the principal identifiers; IP address is complementary, and IP divergences alone do not determine conflicts. The application workflow for decisions and decision replacement remains pending.
 ### Stage 5 | Findings
 
 - [x] Finding model

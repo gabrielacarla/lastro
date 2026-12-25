@@ -40,6 +40,10 @@ class ReconciliationAssessment(Base):
             "candidate_asset_id",
         ),
         Index(
+            "ix_reconciliation_assessments_candidate_observation_id",
+            "candidate_observation_id",
+        ),
+        Index(
             "ix_reconciliation_assessments_evaluated_at",
             "evaluated_at",
         ),
@@ -58,6 +62,9 @@ class ReconciliationAssessment(Base):
         ForeignKey("assets.id", ondelete="RESTRICT"),
         nullable=False,
     )
+    candidate_observation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("asset_observations.id", ondelete="RESTRICT"),
+    )
     classification: Mapped[ReconciliationClassification] = mapped_column(
         SAEnum(
             ReconciliationClassification,
@@ -66,7 +73,7 @@ class ReconciliationAssessment(Base):
         ),
         nullable=False,
     )
-    reasons: Mapped[list[dict[str, Any]]] = mapped_column(
+    reasons: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,
     )
@@ -78,6 +85,11 @@ class ReconciliationAssessment(Base):
 
     observation: Mapped[AssetObservation] = relationship(
         back_populates="reconciliation_assessments",
+        foreign_keys=[observation_id],
+    )
+    candidate_observation: Mapped[AssetObservation | None] = relationship(
+        back_populates="candidate_reconciliation_assessments",
+        foreign_keys=[candidate_observation_id],
     )
     candidate_asset: Mapped[Asset] = relationship(
         back_populates="reconciliation_assessments",

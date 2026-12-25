@@ -1,6 +1,6 @@
-﻿# ADR 004 | Reconciliação de ativos baseada em observações
+# ADR 004 | Reconciliação de ativos baseada em observações
 
-`DECISÃO ARQUITETURAL` | `ACEITA` | `VERSÃO 0.2`
+`DECISÃO ARQUITETURAL` | `ACEITA` | `VERSÃO 0.3`
 
 ## Contexto
 
@@ -12,7 +12,7 @@ Também é necessário distinguir uma avaliação automática de correspondênci
 
 Tratar cada registro recebido como uma observação independente. Avaliar correspondências com múltiplos atributos e separar a classificação automática da decisão humana.
 
-A avaliação automática será registrada separadamente da decisão do analista. Suas classificações previstas são correspondência confirmada, provável e conflitante.
+A avaliação automática será registrada separadamente da decisão do analista. Suas classificações previstas são correspondência confirmada, provável e conflitante. Cada avaliação deverá preservar a observação analisada, o ativo candidato e a observação candidata específica utilizada na comparação.
 
 A decisão do analista poderá permanecer pendente, ser confirmada ou rejeitada. Uma observação poderá permanecer sem associação confirmada.
 
@@ -29,4 +29,4 @@ Decisões substituídas deverão permanecer no histórico, sem continuar sendo c
 - Uma observação não poderá ter mais de uma associação confirmada vigente
 - Avaliações automáticas não serão tratadas como fatos ou decisões humanas
 - Critérios de correspondência precisarão ser validados com dados representativos
-- A detecção de conflitos está implementada na comparação entre observações, mas a geração e persistência automática das avaliações ainda não estão integradas ao fluxo de importação
+- A comparação e a geração automática de avaliações estão integradas à importação CSV para observações válidas que atendam aos critérios de correspondência

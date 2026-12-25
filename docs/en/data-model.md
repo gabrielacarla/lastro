@@ -1,6 +1,6 @@
-﻿# LASTRO
+# LASTRO
 ### Data Model
-`DOCUMENTATION` | `DATA MODEL` | `VERSION 0.5`
+`DOCUMENTATION` | `DATA MODEL` | `VERSION 0.6`
 
 ## 1. Overview
 
@@ -155,6 +155,7 @@ Represents an automated evaluation of a possible match between an observation an
 | `id` | UUID | Yes | Assessment identifier |
 | `observation_id` | UUID | Yes | Evaluated observation |
 | `candidate_asset_id` | UUID | Yes | Candidate asset |
+| `candidate_observation_id` | UUID | No | Candidate observation used in the comparison |
 | `classification` | ENUM | Yes | Match classification |
 | `reasons` | JSONB | Yes | Compared attributes and assessment explanations |
 | `evaluated_at` | TIMESTAMPTZ | Yes | Assessment timestamp |
@@ -183,11 +184,15 @@ The `reasons` field uses JSONB to separate the evaluated attributes into three g
 
 Each item contains the attribute name and a description of the comparison result.
 
-An observation can have multiple assessments, including assessments for different candidate assets. There is currently no uniqueness constraint limiting the number of assessments per observation or candidate.
+An observation can have multiple assessments, including assessments for different candidate observations belonging to the same asset. Each assessment records the candidate asset and the specific observation used in the comparison, preserving evidence provenance. There is no uniqueness constraint limiting the number of assessments per evaluated observation and candidate observation combination.
+
+During CSV import, valid observations are compared with observations linked to active, human-confirmed decisions. An assessment is created for each pair that meets the matching criteria. Assessment generation and persistence occur within the same transaction as the import. Reimports of files already recognized do not generate new assessments.
+
+The `candidate_observation_id` field is optional to preserve historical assessments whose candidate observation cannot be reliably determined.
 
 The `confirmed` classification represents the result of the automated assessment. It is not equivalent to a human decision and does not, by itself, establish a definitive association between an observation and an asset.
 
-The model can store assessments, but automatic generation and persistence have not yet been integrated into the import workflow.
+Each assessment records the evaluated observation, the candidate asset, and, when available, the specific observation used as evidence for the comparison. An observation can have multiple assessments, including assessments for different candidate observations belonging to the same asset. There is no uniqueness constraint limiting the number of assessments per evaluated observation and candidate combination.
 
 ### 4.2. ReconciliationDecision
 
@@ -395,6 +400,7 @@ erDiagram
         uuid id PK
         uuid observation_id FK
         uuid candidate_asset_id FK
+        uuid candidate_observation_id FK
         reconciliation_classification classification
         jsonb reasons
         timestamptz evaluated_at
@@ -459,6 +465,8 @@ erDiagram
     IMPORT_BATCHES o|--o{ ASSET_OBSERVATIONS : receives
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_ASSESSMENTS : evaluated
     ASSETS ||--o{ RECONCILIATION_ASSESSMENTS : candidate
+    ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : candidate_observation
+    ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : candidate observation
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_DECISIONS : evaluated
     ASSETS ||--o{ RECONCILIATION_DECISIONS : associated
     RECONCILIATION_DECISIONS o|--o{ RECONCILIATION_DECISIONS : supersedes
@@ -634,4 +642,4 @@ Some definitions depend on the implementation of upcoming workflows:
 
 These definitions must consider the actual source formats and investigation scenarios, without assuming attributes or behaviors that have not yet been implemented.
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | DATA MODEL | 0.5</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | DATA MODEL | 0.6</sub>

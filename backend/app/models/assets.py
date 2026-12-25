@@ -126,7 +126,14 @@ class AssetObservation(Base):
     reconciliation_assessments: Mapped[list[ReconciliationAssessment]] = (
         relationship(
             back_populates="observation",
+            foreign_keys="ReconciliationAssessment.observation_id",
         )
+    )
+    candidate_reconciliation_assessments: Mapped[
+        list[ReconciliationAssessment]
+    ] = relationship(
+        back_populates="candidate_observation",
+        foreign_keys="ReconciliationAssessment.candidate_observation_id",
     )
     reconciliation_decisions: Mapped[list[ReconciliationDecision]] = relationship(
         back_populates="observation",

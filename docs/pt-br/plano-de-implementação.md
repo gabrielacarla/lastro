@@ -1,4 +1,4 @@
-﻿# LASTRO
+# LASTRO
 ### Plano de implementação
 
 `DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.4`
@@ -68,13 +68,13 @@ As marcações indicam o estado de implementação no back-end. Uma etapa só se
 - [x] Registro de atributos correspondentes, divergentes e indisponíveis
 - [x] Busca de observações candidatas vinculadas a decisões humanas confirmadas e ativas
 - [x] Testes de comparação, busca de candidatas e integridade das decisões
-- [ ] Geração e persistência automática das avaliações
-- [ ] Integração da reconciliação ao fluxo de importação
+- [x] Geração e persistência automática das avaliações
+- [x] Integração da reconciliação ao fluxo de importação
 - [ ] Fluxo de decisão e substituição de decisão na aplicação
 
 **Saída esperada:** o analista consegue examinar associações sugeridas, consultar as evidências e decidir sobre os vínculos sem perder observações ou decisões anteriores.
 
-**Estado:** parcial. Os modelos, a comparação entre observações, a classificação de correspondências confirmadas, prováveis e conflitantes, o registro estruturado dos atributos avaliados e a busca de candidatas estão implementados e testados. Hostname e MAC são identificadores principais; IP é complementar e suas divergências não determinam conflitos isoladamente. A geração e persistência automática das avaliações durante a importação e o fluxo de decisão na aplicação ainda estão pendentes.
+**Estado:** parcial. Os modelos, a comparação, a classificação, o registro estruturado dos atributos e a busca de candidatas estão implementados e testados. Durante a importação CSV, novas observações válidas são comparadas com observações candidatas vinculadas a decisões humanas confirmadas e ativas. As avaliações resultantes são persistidas na mesma transação da importação e registram a observação candidata utilizada, preservando a procedência da evidência. Hostname e MAC são identificadores principais; IP é complementar e divergências de IP, isoladamente, não determinam conflitos. O fluxo de decisão e substituição de decisões na aplicação permanece pendente.
 ### Etapa 5 | Ocorrências
 
 - [x] Modelo de findings

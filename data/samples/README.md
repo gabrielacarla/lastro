@@ -1,4 +1,4 @@
-﻿# Dados de demonstração
+# Dados de demonstração
 
 Este diretório contém arquivos CSV com dados fictícios utilizados nos testes e demonstrações do Lastro.
 
@@ -14,7 +14,6 @@ Este diretório contém arquivos CSV com dados fictícios utilizados nos testes 
 - Mesmo hostname e MAC com IP diferente
 - IP ausente no inventário e presente na descoberta
 - Ativo presente apenas na descoberta
-- Ativo presente apenas no inventário
 
 ## Dados fictícios
 

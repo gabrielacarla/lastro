@@ -1,7 +1,7 @@
 # LASTRO
 ### Business Rules
 
-`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.5`
+`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.6`
 
 ---
 
@@ -33,7 +33,7 @@ A partially valid import may store accepted records and separately record reject
 
 Lastro must evaluate attributes together. IP address, hostname, or MAC address alone cannot determine identity.
 
-Candidate searches must consider observations associated with active, human-confirmed decisions. Previous automated assessments must not be used as identity confirmation or as the origin of new candidates.
+Candidate searches must consider exclusively observations associated with active, human-confirmed decisions. A decision is considered active when it has `status = CONFIRMED` and `superseded_by_id IS NULL`. Previous automated assessments must not be used as identity confirmation or as the origin of new candidates.
 
 Identity comparison must consider hostname and MAC address as primary identifiers. IP address may contribute as complementary evidence, but must not determine identity on its own.
 
@@ -54,9 +54,11 @@ Classification rules must follow these criteria:
 - IP address differences must be recorded as attribute divergences, but must not independently determine the `CONFLICTING` classification
 - An IP address match alone is not sufficient to generate an identity assessment
 
-Each assessment must record matching, divergent, and unavailable attributes, along with the reasons supporting its classification.
+Each assessment must record matching, divergent, and unavailable attributes, along with the reasons supporting its classification. It must also preserve the reference to the specific candidate observation used in the comparison, in addition to the candidate asset.
 
-An automated classification is not equivalent to an analyst decision. An assessment must retain its criteria and justifications separately from the human decision.
+During CSV import, each new valid observation must be compared with candidate observations linked to active, human-confirmed decisions. An assessment must be generated for each pair that meets the matching criteria. Generation and persistence must take place within the same transaction as the import. Reimports of files already recognized must not generate new assessments.
+
+An automated classification is not equivalent to an analyst decision. An assessment must retain its criteria and justifications separately from the human decision. The `CONFIRMED` classification represents only the result of the automated comparison and does not create or confirm a human decision.
 
 A human decision may have the status `PENDING`, `CONFIRMED`, or `REJECTED`, and must always be linked to the observation and candidate asset.
 
@@ -147,7 +149,7 @@ The preceding rules define the expected behavior. The current state of the code 
 | Automated classifications | `CONFIRMED`, `PROBABLE`, and `CONFLICTING` implemented in the comparison |
 | Conflict detection | Implemented for comparisons between primary identifiers |
 | Attribute recording | Implemented for matching, divergent, and unavailable attributes, with justifications |
-| Assessment persistence | Model and persistence available, but automatic generation is not integrated into the import workflow |
+| Assessment persistence | Automatic generation and persistence integrated into CSV import, with the candidate observation recorded |
 | Human decisions | Model, statuses, and history preservation implemented; API and interface decision workflow still pending |
 | Automatic finding identification | Not yet implemented |
 | Investigations | Planned |
@@ -157,4 +159,4 @@ Implementation must follow the rules in this document. A feature should only be 
 
 ---
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.5</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.6</sub>
