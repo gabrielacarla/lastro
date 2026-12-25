@@ -1,4 +1,4 @@
-# ADR 004 | Reconciliação de ativos baseada em observações
+﻿# ADR 004 | Reconciliação de ativos baseada em observações
 
 `DECISÃO ARQUITETURAL` | `ACEITA` | `VERSÃO 0.2`
 
@@ -29,4 +29,4 @@ Decisões substituídas deverão permanecer no histórico, sem continuar sendo c
 - Uma observação não poderá ter mais de uma associação confirmada vigente
 - Avaliações automáticas não serão tratadas como fatos ou decisões humanas
 - Critérios de correspondência precisarão ser validados com dados representativos
-- A detecção de conflitos e a integração das avaliações automáticas ao fluxo de importação ainda precisam ser implementadas
+- A detecção de conflitos está implementada na comparação entre observações, mas a geração e persistência automática das avaliações ainda não estão integradas ao fluxo de importação

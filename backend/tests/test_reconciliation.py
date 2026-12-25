@@ -125,36 +125,18 @@ def test_confirms_matching_hostname_and_mac_despite_ip_change():
     classification, reasons = result
 
     assert classification == ReconciliationClassification.CONFIRMED
-    assert {reason["attribute"] for reason in reasons} >= {
-        "hostname",
-        "mac_address",
-    }
+    assert {
+        item["attribute"]
+        for item in reasons["matching_attributes"]
+    } == {"hostname", "mac_address"}
+    assert {
+        item["attribute"]
+        for item in reasons["divergent_attributes"]
+    } == {"ip_address"}
+    assert reasons["unavailable_attributes"] == []
 
 
-def test_returns_probable_when_only_mac_matches():
-    observation = make_observation(
-        hostname="pc-02",
-        mac_address="aa:bb:cc:dd:ee:02",
-    )
-    candidate = make_observation(
-        hostname="pc-01",
-        mac_address="aa:bb:cc:dd:ee:02",
-    )
-
-    result = compare_observations(observation, candidate)
-
-    assert result is not None
-
-    classification, reasons = result
-
-    assert classification == ReconciliationClassification.PROBABLE
-    assert any(
-        reason["attribute"] == "mac_address"
-        for reason in reasons
-    )
-
-
-def test_returns_probable_when_only_hostname_matches():
+def test_returns_conflicting_when_hostname_matches_but_mac_differs():
     observation = make_observation(
         hostname="pc-01",
         mac_address="aa:bb:cc:dd:ee:02",
@@ -170,11 +152,96 @@ def test_returns_probable_when_only_hostname_matches():
 
     classification, reasons = result
 
-    assert classification == ReconciliationClassification.PROBABLE
-    assert any(
-        reason["attribute"] == "hostname"
-        for reason in reasons
+    assert classification == ReconciliationClassification.CONFLICTING
+    assert {
+        item["attribute"]
+        for item in reasons["matching_attributes"]
+    } == {"hostname"}
+    assert {
+        item["attribute"]
+        for item in reasons["divergent_attributes"]
+    } == {"mac_address"}
+
+
+def test_returns_conflicting_when_mac_matches_but_hostname_differs():
+    observation = make_observation(
+        hostname="pc-02",
+        mac_address="aa:bb:cc:dd:ee:02",
     )
+    candidate = make_observation(
+        hostname="pc-01",
+        mac_address="aa:bb:cc:dd:ee:02",
+    )
+
+    result = compare_observations(observation, candidate)
+
+    assert result is not None
+
+    classification, reasons = result
+
+    assert classification == ReconciliationClassification.CONFLICTING
+    assert {
+        item["attribute"]
+        for item in reasons["matching_attributes"]
+    } == {"mac_address"}
+    assert {
+        item["attribute"]
+        for item in reasons["divergent_attributes"]
+    } == {"hostname"}
+
+
+def test_returns_probable_when_hostname_matches_and_mac_is_unavailable():
+    observation = make_observation(
+        hostname="pc-01",
+        mac_address=None,
+    )
+    candidate = make_observation(
+        hostname="pc-01",
+        mac_address="aa:bb:cc:dd:ee:01",
+    )
+
+    result = compare_observations(observation, candidate)
+
+    assert result is not None
+
+    classification, reasons = result
+
+    assert classification == ReconciliationClassification.PROBABLE
+    assert {
+        item["attribute"]
+        for item in reasons["matching_attributes"]
+    } == {"hostname"}
+    assert {
+        item["attribute"]
+        for item in reasons["unavailable_attributes"]
+    } == {"mac_address", "ip_address"}
+
+
+def test_returns_probable_when_mac_matches_and_hostname_is_unavailable():
+    observation = make_observation(
+        hostname=None,
+        mac_address="aa:bb:cc:dd:ee:01",
+    )
+    candidate = make_observation(
+        hostname="pc-01",
+        mac_address="aa:bb:cc:dd:ee:01",
+    )
+
+    result = compare_observations(observation, candidate)
+
+    assert result is not None
+
+    classification, reasons = result
+
+    assert classification == ReconciliationClassification.PROBABLE
+    assert {
+        item["attribute"]
+        for item in reasons["matching_attributes"]
+    } == {"mac_address"}
+    assert {
+        item["attribute"]
+        for item in reasons["unavailable_attributes"]
+    } == {"hostname", "ip_address"}
 
 
 def test_does_not_evaluate_observations_with_only_matching_ip():
@@ -205,6 +272,71 @@ def test_does_not_evaluate_observations_without_matching_identifiers():
     result = compare_observations(observation, candidate)
 
     assert result is None
+
+
+def test_does_not_evaluate_when_no_principal_identifier_matches():
+    observation = make_observation(
+        hostname="pc-01",
+        mac_address=None,
+    )
+    candidate = make_observation(
+        hostname="pc-02",
+        mac_address=None,
+    )
+
+    result = compare_observations(observation, candidate)
+
+    assert result is None
+
+
+def test_records_matching_ip_without_affecting_classification():
+    observation = make_observation(
+        hostname="pc-01",
+        mac_address="aa:bb:cc:dd:ee:01",
+        ip_address="192.0.2.10",
+    )
+    candidate = make_observation(
+        hostname="pc-01",
+        mac_address="aa:bb:cc:dd:ee:01",
+        ip_address="192.0.2.10",
+    )
+
+    result = compare_observations(observation, candidate)
+
+    assert result is not None
+
+    classification, reasons = result
+
+    assert classification == ReconciliationClassification.CONFIRMED
+    assert {
+        item["attribute"]
+        for item in reasons["matching_attributes"]
+    } == {"hostname", "mac_address", "ip_address"}
+
+
+def test_records_unavailable_ip_without_affecting_classification():
+    observation = make_observation(
+        hostname="pc-01",
+        mac_address="aa:bb:cc:dd:ee:01",
+        ip_address=None,
+    )
+    candidate = make_observation(
+        hostname="pc-01",
+        mac_address="aa:bb:cc:dd:ee:01",
+        ip_address="192.0.2.10",
+    )
+
+    result = compare_observations(observation, candidate)
+
+    assert result is not None
+
+    classification, reasons = result
+
+    assert classification == ReconciliationClassification.CONFIRMED
+    assert {
+        item["attribute"]
+        for item in reasons["unavailable_attributes"]
+    } == {"ip_address"}
 
 
 def test_finds_active_confirmed_observations_grouped_by_asset(

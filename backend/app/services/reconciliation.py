@@ -15,56 +15,74 @@ def compare_observations(
     observation,
     candidate_observation,
 ):
-    matching_hostname = (
-        observation.hostname is not None
-        and candidate_observation.hostname is not None
-        and observation.hostname.casefold()
-        == candidate_observation.hostname.casefold()
+    matching_attributes = []
+    divergent_attributes = []
+    unavailable_attributes = []
+
+    attributes = (
+        ("hostname", "Hostname"),
+        ("mac_address", "Endereço MAC"),
     )
 
-    matching_mac = (
-        observation.mac_address is not None
-        and candidate_observation.mac_address is not None
-        and observation.mac_address.casefold()
-        == candidate_observation.mac_address.casefold()
-    )
+    for attribute, label in attributes:
+        observation_value = getattr(observation, attribute, None)
+        candidate_value = getattr(candidate_observation, attribute, None)
 
-    matching_ip = (
-        observation.ip_address is not None
-        and candidate_observation.ip_address is not None
-        and str(observation.ip_address)
-        == str(candidate_observation.ip_address)
-    )
+        if observation_value is None or candidate_value is None:
+            unavailable_attributes.append({
+                "attribute": attribute,
+                "description": f"{label} indisponível em uma das observações.",
+            })
+            continue
 
-    if not matching_hostname and not matching_mac:
+        if (
+            observation_value.casefold()
+            == candidate_value.casefold()
+        ):
+            matching_attributes.append({
+                "attribute": attribute,
+                "description": f"{label} correspondente entre as observações.",
+            })
+        else:
+            divergent_attributes.append({
+                "attribute": attribute,
+                "description": f"{label} divergente entre as observações.",
+            })
+
+    if not matching_attributes:
         return None
 
-    reasons = []
+    if divergent_attributes:
+        classification = ReconciliationClassification.CONFLICTING
+    elif unavailable_attributes:
+        classification = ReconciliationClassification.PROBABLE
+    else:
+        classification = ReconciliationClassification.CONFIRMED
 
-    if matching_hostname:
-        reasons.append({
-            "attribute": "hostname",
-            "description": "Hostname correspondente entre as observações.",
+    observation_ip = getattr(observation, "ip_address", None)
+    candidate_ip = getattr(candidate_observation, "ip_address", None)
+
+    if observation_ip is None or candidate_ip is None:
+        unavailable_attributes.append({
+            "attribute": "ip_address",
+            "description": "Endereço IP indisponível em uma das observações.",
         })
-
-    if matching_mac:
-        reasons.append({
-            "attribute": "mac_address",
-            "description": "Endereço MAC correspondente entre as observações.",
-        })
-
-    if matching_ip:
-        reasons.append({
+    elif str(observation_ip) == str(candidate_ip):
+        matching_attributes.append({
             "attribute": "ip_address",
             "description": "Endereço IP correspondente entre as observações.",
         })
-
-    if matching_hostname and matching_mac:
-        classification = ReconciliationClassification.CONFIRMED
     else:
-        classification = ReconciliationClassification.PROBABLE
+        divergent_attributes.append({
+            "attribute": "ip_address",
+            "description": "Endereço IP divergente entre as observações.",
+        })
 
-    return classification, reasons
+    return classification, {
+        "matching_attributes": matching_attributes,
+        "divergent_attributes": divergent_attributes,
+        "unavailable_attributes": unavailable_attributes,
+    }
 
 
 def find_candidate_observations(

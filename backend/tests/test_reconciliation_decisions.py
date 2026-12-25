@@ -53,38 +53,61 @@ def reconciliation_records(db_session):
     return asset, observation
 
 
+def make_reasons():
+    return {
+        "matching_attributes": [
+            {
+                "attribute": "hostname",
+                "description": "Hostname correspondente entre as observações.",
+            },
+            {
+                "attribute": "mac_address",
+                "description": "Endereço MAC correspondente entre as observações.",
+            },
+        ],
+        "divergent_attributes": [
+            {
+                "attribute": "ip_address",
+                "description": "Endereço IP divergente entre as observações.",
+            },
+        ],
+        "unavailable_attributes": [],
+    }
+
+
 def test_creates_reconciliation_assessment(
     db_session,
     reconciliation_records,
 ):
     asset, observation = reconciliation_records
+    reasons = make_reasons()
 
     assessment = ReconciliationAssessment(
         observation=observation,
         candidate_asset=asset,
         classification=ReconciliationClassification.CONFIRMED,
-        reasons=[
-            {
-                "attribute": "hostname",
-                "description": "Hostname correspondente",
-            },
-            {
-                "attribute": "mac_address",
-                "description": "Endereço MAC correspondente",
-            },
-        ],
+        reasons=reasons,
     )
 
     db_session.add(assessment)
     db_session.flush()
-    db_session.refresh(assessment)
+    assessment_id = assessment.id
 
-    assert assessment.id is not None
-    assert assessment.observation_id == observation.id
-    assert assessment.candidate_asset_id == asset.id
-    assert assessment.classification == ReconciliationClassification.CONFIRMED
-    assert len(assessment.reasons) == 2
-    assert assessment.evaluated_at is not None
+    db_session.expire(assessment)
+    persisted_assessment = db_session.get(
+        ReconciliationAssessment,
+        assessment_id,
+    )
+
+    assert persisted_assessment.id is not None
+    assert persisted_assessment.observation_id == observation.id
+    assert persisted_assessment.candidate_asset_id == asset.id
+    assert (
+        persisted_assessment.classification
+        == ReconciliationClassification.CONFIRMED
+    )
+    assert persisted_assessment.reasons == reasons
+    assert persisted_assessment.evaluated_at is not None
 
 
 def test_preserves_multiple_assessments_for_same_observation(
@@ -102,13 +125,29 @@ def test_preserves_multiple_assessments_for_same_observation(
             observation=observation,
             candidate_asset=asset,
             classification=ReconciliationClassification.PROBABLE,
-            reasons=[{"attribute": "hostname"}],
+            reasons={
+                "matching_attributes": [
+                    {"attribute": "hostname"},
+                ],
+                "divergent_attributes": [],
+                "unavailable_attributes": [
+                    {"attribute": "mac_address"},
+                ],
+            },
         ),
         ReconciliationAssessment(
             observation=observation,
             candidate_asset=another_asset,
             classification=ReconciliationClassification.CONFLICTING,
-            reasons=[{"attribute": "mac_address"}],
+            reasons={
+                "matching_attributes": [
+                    {"attribute": "mac_address"},
+                ],
+                "divergent_attributes": [
+                    {"attribute": "hostname"},
+                ],
+                "unavailable_attributes": [],
+            },
         ),
     ]
 
@@ -134,7 +173,15 @@ def test_links_assessment_to_observation_and_candidate_asset(
         observation=observation,
         candidate_asset=asset,
         classification=ReconciliationClassification.PROBABLE,
-        reasons=[{"attribute": "hostname"}],
+        reasons={
+            "matching_attributes": [
+                {"attribute": "hostname"},
+            ],
+            "divergent_attributes": [],
+            "unavailable_attributes": [
+                {"attribute": "mac_address"},
+            ],
+        },
     )
 
     db_session.add(assessment)
@@ -156,7 +203,15 @@ def test_preserves_assessments_with_different_classifications(
         observation=observation,
         candidate_asset=asset,
         classification=ReconciliationClassification.PROBABLE,
-        reasons=[{"attribute": "hostname"}],
+        reasons={
+            "matching_attributes": [
+                {"attribute": "hostname"},
+            ],
+            "divergent_attributes": [],
+            "unavailable_attributes": [
+                {"attribute": "mac_address"},
+            ],
+        },
     )
     db_session.add(previous)
     db_session.flush()
@@ -165,10 +220,14 @@ def test_preserves_assessments_with_different_classifications(
         observation=observation,
         candidate_asset=asset,
         classification=ReconciliationClassification.CONFIRMED,
-        reasons=[
-            {"attribute": "hostname"},
-            {"attribute": "mac_address"},
-        ],
+        reasons={
+            "matching_attributes": [
+                {"attribute": "hostname"},
+                {"attribute": "mac_address"},
+            ],
+            "divergent_attributes": [],
+            "unavailable_attributes": [],
+        },
     )
     db_session.add(current)
     db_session.flush()

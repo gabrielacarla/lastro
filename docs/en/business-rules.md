@@ -1,7 +1,7 @@
 # LASTRO
 ### Business Rules
 
-`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.4`
+`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.5`
 
 ---
 
@@ -143,10 +143,10 @@ The preceding rules define the expected behavior. The current state of the code 
 | Duplicate file detection | Implemented using the file hash |
 | Observations | Model and persistence implemented |
 | Candidate search | Implemented using active, human-confirmed decisions and hostname or MAC address |
-| Observation comparison | Initially implemented using hostname, MAC address, and IP address |
-| Automated classifications | `CONFIRMED` and `PROBABLE` implemented in the initial comparison |
-| Conflict detection | Not yet implemented |
-| Complete recording of matching, divergent, and unavailable attributes | Not yet implemented |
+| Observation comparison | Implemented using hostname, MAC address, and IP address |
+| Automated classifications | `CONFIRMED`, `PROBABLE`, and `CONFLICTING` implemented in the comparison |
+| Conflict detection | Implemented for comparisons between primary identifiers |
+| Attribute recording | Implemented for matching, divergent, and unavailable attributes, with justifications |
 | Assessment persistence | Model and persistence available, but automatic generation is not integrated into the import workflow |
 | Human decisions | Model, statuses, and history preservation implemented; API and interface decision workflow still pending |
 | Automatic finding identification | Not yet implemented |
@@ -157,4 +157,4 @@ Implementation must follow the rules in this document. A feature should only be 
 
 ---
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.4</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.5</sub>

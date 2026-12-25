@@ -1,4 +1,4 @@
-# ADR 004 | Observation-Based Asset Reconciliation
+﻿# ADR 004 | Observation-Based Asset Reconciliation
 
 `ARCHITECTURAL DECISION` | `ACCEPTED` | `VERSION 0.2`
 
@@ -29,4 +29,4 @@ Superseded decisions must remain in the history without continuing to be conside
 - An observation cannot have more than one active confirmed association
 - Automated assessments will not be treated as facts or human decisions
 - Matching criteria must be validated using representative data
-- Conflict detection and integration of automated assessments into the import workflow still need to be implemented
+- Conflict detection is implemented in the comparison between observations, but automatic assessment generation and persistence have not yet been integrated into the import workflow

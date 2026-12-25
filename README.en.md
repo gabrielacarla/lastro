@@ -31,9 +31,9 @@ The project is under development. The back-end and database structure include mo
 
 The API already supports registering data sources and importing inventory CSV files. The processing workflow validates records, calculates the file hash, preserves original data, normalizes known fields, and records rejected entries.
 
-The reconciliation layer already includes an initial comparison between observations, with confirmed or probable match classifications, as well as a search for candidate observations associated with active, human-confirmed decisions. Automated assessments are kept separate from analyst decisions.
+The reconciliation layer compares observations using hostname, MAC address, and IP address, classifying matches as confirmed, probable, or conflicting. The comparison separately records matching, divergent, and unavailable attributes. Hostname and MAC address are the principal identifiers; IP address is complementary, and an IP divergence does not independently determine a conflict.
 
-Integrating reconciliation into the import workflow, automatically generating and persisting assessments, and detecting conflicting matches are still pending implementation.
+Candidate observation searches consider only associations based on active, human-confirmed decisions. Automated assessments remain separate from analyst decisions. Automatic assessment generation and persistence have not yet been integrated into the import workflow.
 
 JSON import and remediation tracking are also planned.
 

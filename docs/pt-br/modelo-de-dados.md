@@ -1,6 +1,6 @@
-# LASTRO
+﻿# LASTRO
 ### Modelo de dados
-`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.4`
+`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.5`
 
 ## 1. Visão geral
 
@@ -156,7 +156,7 @@ Representa uma avaliação automática da possível correspondência entre uma o
 | `observation_id` | UUID | Sim | Observação analisada |
 | `candidate_asset_id` | UUID | Sim | Ativo candidato |
 | `classification` | ENUM | Sim | Classificação da correspondência |
-| `reasons` | JSONB | Sim | Justificativas da avaliação |
+| `reasons` | JSONB | Sim | Atributos comparados e justificativas da avaliação |
 | `evaluated_at` | TIMESTAMPTZ | Sim | Momento da avaliação |
 
 Classificações disponíveis:
@@ -165,11 +165,29 @@ Classificações disponíveis:
 - `probable`
 - `conflicting`
 
-Uma observação pode possuir várias avaliações, inclusive para diferentes ativos candidatos.
+A comparação considera hostname, endereço MAC e endereço IP. Hostname e MAC são os identificadores principais; o endereço IP é complementar.
+
+Os critérios de classificação são:
+
+- `confirmed`: hostname e MAC correspondem, sem divergência entre esses identificadores
+- `probable`: hostname ou MAC corresponde, enquanto o outro identificador principal está indisponível
+- `conflicting`: um identificador principal corresponde, mas outro identificador principal disponível apresenta divergência
+
+Uma divergência de endereço IP é registrada, mas não determina isoladamente a classificação `conflicting`. A correspondência de IP sem correspondência de hostname ou MAC não é suficiente para gerar uma avaliação.
+
+O campo `reasons` utiliza JSONB para separar os atributos avaliados em três grupos:
+
+- `matching_attributes`: atributos cujos valores correspondem
+- `divergent_attributes`: atributos disponíveis cujos valores divergem
+- `unavailable_attributes`: atributos que não puderam ser comparados por falta de informação
+
+Cada item contém o nome do atributo e uma descrição do resultado da comparação.
+
+Uma observação pode possuir várias avaliações, inclusive para diferentes ativos candidatos. Não existe, atualmente, uma restrição de unicidade que limite a quantidade de avaliações por observação ou candidato.
 
 A classificação `confirmed` representa o resultado da avaliação automática. Ela não equivale a uma decisão humana e não estabelece, por si só, uma associação definitiva entre observação e ativo.
 
-O campo `reasons` preserva os elementos que justificaram a classificação. Não existe, atualmente, uma restrição de unicidade que limite a quantidade de avaliações por observação ou candidato.
+O modelo permite armazenar as avaliações, mas a geração e persistência automáticas ainda não estão integradas ao fluxo de importação.
 
 ### 4.2. ReconciliationDecision
 
@@ -616,4 +634,4 @@ Algumas definições dependem da implementação dos próximos fluxos:
 
 Essas definições deverão considerar os formatos reais das fontes e os cenários de investigação, sem presumir atributos ou comportamentos que ainda não foram implementados.
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.4</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.5</sub>

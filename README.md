@@ -31,9 +31,9 @@ O projeto está em desenvolvimento. A estrutura do back-end e do banco de dados 
 
 A API já permite cadastrar fontes de dados e importar arquivos CSV de inventário. O processamento valida os registros, calcula o hash do arquivo, preserva os dados originais, normaliza os campos conhecidos e registra as rejeições.
 
-A camada de reconciliação já possui uma comparação inicial entre observações, com classificações de correspondência confirmada ou provável, além da busca de observações candidatas associadas a decisões humanas confirmadas e ativas. As avaliações automáticas são mantidas separadas das decisões do analista.
+A camada de reconciliação compara observações por hostname, MAC e IP, classificando correspondências como confirmadas, prováveis ou conflitantes. A comparação registra separadamente os atributos correspondentes, divergentes e indisponíveis. Hostname e MAC são identificadores principais; IP é complementar e sua divergência não determina um conflito isoladamente.
 
-A integração da reconciliação ao fluxo de importação, a geração e persistência automática das avaliações e a identificação de correspondências conflitantes ainda serão implementadas.
+A busca de observações candidatas considera apenas associações humanas confirmadas e ativas. As avaliações automáticas permanecem separadas das decisões do analista. A geração e persistência automática dessas avaliações ainda não estão integradas ao fluxo de importação.
 
 A importação de JSON e o acompanhamento de remediações também permanecem planejados.
 

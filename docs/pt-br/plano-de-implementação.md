@@ -63,19 +63,18 @@ As marcações indicam o estado de implementação no back-end. Uma etapa só se
 - [x] Histórico de decisões
 - [x] Proteção contra múltiplas associações confirmadas vigentes
 - [x] Modelo de avaliações automáticas
-- [x] Comparação inicial entre observações
+- [x] Comparação entre observações por hostname, MAC e IP
+- [x] Classificação de correspondências confirmadas, prováveis e conflitantes
+- [x] Registro de atributos correspondentes, divergentes e indisponíveis
 - [x] Busca de observações candidatas vinculadas a decisões humanas confirmadas e ativas
 - [x] Testes de comparação, busca de candidatas e integridade das decisões
 - [ ] Geração e persistência automática das avaliações
-- [ ] Identificação de correspondências conflitantes
-- [ ] Registro completo de atributos correspondentes, divergentes e indisponíveis
 - [ ] Integração da reconciliação ao fluxo de importação
 - [ ] Fluxo de decisão e substituição de decisão na aplicação
 
 **Saída esperada:** o analista consegue examinar associações sugeridas, consultar as evidências e decidir sobre os vínculos sem perder observações ou decisões anteriores.
 
-**Estado:** parcial. A estrutura de dados, a comparação inicial e a busca de observações candidatas estão implementadas e testadas. A comparação distingue correspondências confirmadas e prováveis, mas ainda não identifica conflitos nem registra todas as categorias de evidência. As avaliações automáticas ainda não são geradas e persistidas durante a importação, e o fluxo de decisão na aplicação está pendente.
-
+**Estado:** parcial. Os modelos, a comparação entre observações, a classificação de correspondências confirmadas, prováveis e conflitantes, o registro estruturado dos atributos avaliados e a busca de candidatas estão implementados e testados. Hostname e MAC são identificadores principais; IP é complementar e suas divergências não determinam conflitos isoladamente. A geração e persistência automática das avaliações durante a importação e o fluxo de decisão na aplicação ainda estão pendentes.
 ### Etapa 5 | Ocorrências
 
 - [x] Modelo de findings

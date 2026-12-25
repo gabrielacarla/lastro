@@ -1,4 +1,4 @@
-# LASTRO
+﻿# LASTRO
 ### Implementation Plan
 
 `DOCUMENTATION` | `IMPLEMENTATION PLAN` | `VERSION 0.4`
@@ -63,19 +63,18 @@ The checkboxes indicate the current implementation status in the back-end. A sta
 - [x] Decision history
 - [x] Protection against multiple active confirmed associations
 - [x] Automated assessment model
-- [x] Initial comparison between observations
+- [x] Comparison between observations using hostname, MAC, and IP
+- [x] Classification of confirmed, probable, and conflicting matches
+- [x] Recording of matching, divergent, and unavailable attributes
 - [x] Search for candidate observations linked to active, human-confirmed decisions
 - [x] Tests for comparison, candidate search, and decision integrity
 - [ ] Automatic assessment generation and persistence
-- [ ] Detection of conflicting matches
-- [ ] Complete recording of matching, divergent, and unavailable attributes
 - [ ] Integration of reconciliation into the import workflow
 - [ ] Decision and decision replacement workflow in the application
 
 **Expected outcome:** the analyst can review suggested associations, inspect evidence, and decide on links without losing previous observations or decisions.
 
-**Status:** partial. The data structure, initial comparison, and candidate observation search are implemented and tested. The comparison distinguishes confirmed and probable matches, but does not yet identify conflicts or record all evidence categories. Automated assessments are not yet generated and persisted during import, and the application decision workflow is still pending.
-
+**Status:** partial. The models, comparison between observations, classification of confirmed, probable, and conflicting matches, structured recording of evaluated attributes, and candidate search are implemented and tested. Hostname and MAC address are the principal identifiers; IP address is complementary, and IP divergences do not independently determine conflicts. Automatic assessment generation and persistence during import, as well as the application decision workflow, are still pending.
 ### Stage 5 | Findings
 
 - [x] Finding model

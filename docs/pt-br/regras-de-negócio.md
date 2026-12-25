@@ -1,7 +1,7 @@
 # LASTRO
 ### Regras de negócio
 
-`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.4`
+`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.5`
 
 ---
 
@@ -143,10 +143,10 @@ As regras anteriores definem o comportamento esperado. O estado atual do código
 | Identificação de arquivo repetido | Implementada por hash do arquivo |
 | Observações | Modelo e persistência implementados |
 | Busca de candidatas | Implementada com base em decisões humanas confirmadas e ativas, utilizando hostname ou MAC |
-| Comparação de observações | Implementada inicialmente com hostname, MAC e IP |
-| Classificações automáticas | `CONFIRMED` e `PROBABLE` implementadas na comparação inicial |
-| Identificação de conflitos | Ainda não implementada |
-| Registro completo de atributos correspondentes, divergentes e indisponíveis | Ainda não implementado |
+| Comparação de observações | Implementada com hostname, MAC e IP |
+| Classificações automáticas | `CONFIRMED`, `PROBABLE` e `CONFLICTING` implementadas na comparação |
+| Identificação de conflitos | Implementada na comparação entre identificadores principais |
+| Registro de atributos | Implementado para atributos correspondentes, divergentes e indisponíveis, com justificativas |
 | Persistência de avaliações | Modelo e persistência disponíveis, mas sem geração automática integrada à importação |
 | Decisões humanas | Modelo, estados e preservação de histórico implementados; fluxo de decisão pela API e interface ainda pendente |
 | Identificação automática de ocorrências | Ainda não implementada |
@@ -157,4 +157,4 @@ A evolução da implementação deverá respeitar as regras deste documento. Uma
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.4</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.5</sub>

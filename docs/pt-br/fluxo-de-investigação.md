@@ -1,7 +1,7 @@
-# LASTRO
+﻿# LASTRO
 ### Fluxo de investigação
 
-`DOCUMENTAÇÃO` | `FLUXO DE INVESTIGAÇÃO` | `VERSÃO 0.3`
+`DOCUMENTAÇÃO` | `FLUXO DE INVESTIGAÇÃO` | `VERSÃO 0.4`
 
 ---
 
@@ -31,7 +31,7 @@ flowchart TD
     P -.-> Q["Registrar conclusão e histórico"]
 ```
 
-As etapas contínuas representam o fluxo de importação já implementado. As etapas tracejadas representam atividades previstas, ainda não integradas ao percurso completo.
+As etapas contínuas representam o fluxo de importação já implementado. As etapas tracejadas representam atividades que ainda não estão integradas ao percurso completo. Algumas dessas atividades já possuem implementação isolada, mas ainda dependem de integração para compor o fluxo de investigação.
 
 ## 02 | Recebimento e validação
 
@@ -53,14 +53,29 @@ A busca de observações candidatas considera apenas observações associadas a 
 
 A busca utiliza hostname ou MAC para localizar possíveis correspondências. O endereço IP, isoladamente, não é suficiente para identificar um ativo. As observações candidatas são agrupadas por ativo, permitindo consultar registros históricos relacionados.
 
-A comparação inicial entre observações considera hostname, MAC e IP. Ela exige correspondência de hostname ou MAC para produzir uma avaliação:
+A comparação entre observações considera hostname e MAC como identificadores principais e IP como atributo complementar. É necessário que exista correspondência em pelo menos um dos identificadores principais para produzir uma avaliação.
 
-- `CONFIRMED`: hostname e MAC correspondem
-- `PROBABLE`: existe correspondência em hostname ou MAC, sem correspondência simultânea dos dois atributos
+As classificações implementadas são:
 
-A identificação de correspondências conflitantes ainda não está implementada. A comparação também não utiliza o sistema operacional ou o horário de observação como critérios de classificação.
+| Classificação | Critério |
+|---|---|
+| `CONFIRMED` | Hostname e MAC correspondem, sem divergência entre esses identificadores |
+| `PROBABLE` | Existe correspondência em um identificador principal, enquanto o outro identificador principal está indisponível |
+| `CONFLICTING` | Existe correspondência em um identificador principal e divergência no outro identificador principal disponível |
 
-O modelo `ReconciliationAssessment` permite armazenar a classificação, as razões da avaliação, a observação analisada, o ativo candidato e o horário da avaliação. Entretanto, a geração e a persistência automática dessas avaliações ainda não estão integradas à importação.
+A ausência de um atributo não é considerada divergência. Diferenças de IP são registradas como divergências de atributo, mas não determinam sozinhas a classificação `CONFLICTING`. Uma correspondência exclusiva de IP não gera avaliação.
+
+Cada comparação registra três grupos de informações:
+
+- `matching_attributes`: atributos que apresentam correspondência entre as observações
+- `divergent_attributes`: atributos disponíveis que apresentam valores diferentes
+- `unavailable_attributes`: atributos ausentes em pelo menos uma das observações e indisponíveis para comparação
+
+Cada atributo registrado inclui uma descrição que explica o motivo de sua classificação. Esses dados compõem as razões da avaliação e são armazenados em estrutura JSON.
+
+A comparação não utiliza o sistema operacional ou o horário de observação como critérios de classificação.
+
+O modelo `ReconciliationAssessment` permite armazenar a classificação, as razões da avaliação, a observação analisada, o ativo candidato e o horário da avaliação. A estrutura de persistência já existe, mas a geração e a persistência automática dessas avaliações ainda não estão integradas à importação.
 
 O modelo `ReconciliationDecision` mantém as decisões humanas separadas das avaliações automáticas. Ele registra o status, a justificativa, a data da decisão e a eventual substituição de uma decisão anterior.
 
@@ -119,4 +134,4 @@ Se os dados não permitirem responder a uma dessas perguntas, a interface dever�
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | FLUXO DE INVESTIGAÇÃO | 0.3</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | FLUXO DE INVESTIGAÇÃO | 0.4</sub>

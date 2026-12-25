@@ -1,7 +1,7 @@
-# LASTRO
+﻿# LASTRO
 ### Investigation Flow
 
-`DOCUMENTATION` | `INVESTIGATION FLOW` | `VERSION 0.3`
+`DOCUMENTATION` | `INVESTIGATION FLOW` | `VERSION 0.4`
 
 ---
 
@@ -11,7 +11,7 @@ Reliable analysis depends on knowing what was received, where it came from, and 
 
 The flow below describes the intended Lastro process. It distinguishes implemented steps from those that still require integration or development.
 
-```mermaid id="m8v3qk"
+```mermaid
 flowchart TD
     A["Select source and file"] --> B["Validate structure"]
     B --> C{"Is the file valid?"}
@@ -31,7 +31,7 @@ flowchart TD
     P -.-> Q["Record conclusion and history"]
 ```
 
-Solid lines represent the implemented import workflow. Dashed lines represent planned activities that are not yet integrated into the complete process.
+Solid lines represent the implemented import workflow. Dashed lines represent activities that are not yet integrated into the complete process. Some of these activities already have isolated implementations, such as candidate search, observation comparison, and the persistence models for assessments and decisions.
 
 ## 02 | Receiving and validating data
 
@@ -53,14 +53,21 @@ The candidate search considers only observations associated with active, human-c
 
 The search uses hostname or MAC address to locate possible matches. An IP address alone is not sufficient to identify an asset. Candidate observations are grouped by asset, allowing related historical records to be reviewed.
 
-The initial comparison between observations considers hostname, MAC address, and IP address. It requires a hostname or MAC match to produce an assessment:
+The comparison between observations considers hostname, MAC address, and IP address. At least one matching principal identifier (hostname or MAC address) is required to produce an assessment.
 
-- `CONFIRMED`: hostname and MAC address match
-- `PROBABLE`: hostname or MAC address matches, without both attributes matching simultaneously
+The comparison supports three classifications:
 
-Conflicting match detection has not yet been implemented. The comparison also does not use the operating system or observation timestamp as classification criteria.
+- `CONFIRMED`: hostname and MAC address match, with no divergence between these principal identifiers
+- `PROBABLE`: hostname or MAC address matches, while the other principal identifier is unavailable
+- `CONFLICTING`: one principal identifier matches, but another available principal identifier has a different value
 
-The `ReconciliationAssessment` model can store the classification, assessment reasons, analyzed observation, candidate asset, and assessment timestamp. However, automatic assessment generation and persistence have not yet been integrated into the import workflow.
+IP address differences are recorded as attribute divergences, but do not determine the classification on their own. An IP address match without a hostname or MAC address match is not sufficient to produce an assessment.
+
+The comparison records matching, divergent, and unavailable attributes in separate groups. Each recorded attribute includes a description explaining the comparison result. Missing information is treated as unavailable, not as a divergence.
+
+The comparison does not use the operating system or observation timestamp as classification criteria.
+
+The `ReconciliationAssessment` model can store the classification, structured assessment reasons, analyzed observation, candidate asset, and assessment timestamp. However, automatic assessment generation and persistence have not yet been integrated into the import workflow.
 
 The `ReconciliationDecision` model keeps human decisions separate from automated assessments. It records the status, justification, decision date, and any previous decision it supersedes.
 
@@ -119,4 +126,4 @@ If the data does not allow one of these questions to be answered, the interface 
 
 ---
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | INVESTIGATION FLOW | 0.3</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | INVESTIGATION FLOW | 0.4</sub>

@@ -1,6 +1,6 @@
-# LASTRO
+﻿# LASTRO
 ### Data Model
-`DOCUMENTATION` | `DATA MODEL` | `VERSION 0.4`
+`DOCUMENTATION` | `DATA MODEL` | `VERSION 0.5`
 
 ## 1. Overview
 
@@ -156,7 +156,7 @@ Represents an automated evaluation of a possible match between an observation an
 | `observation_id` | UUID | Yes | Evaluated observation |
 | `candidate_asset_id` | UUID | Yes | Candidate asset |
 | `classification` | ENUM | Yes | Match classification |
-| `reasons` | JSONB | Yes | Assessment reasons |
+| `reasons` | JSONB | Yes | Compared attributes and assessment explanations |
 | `evaluated_at` | TIMESTAMPTZ | Yes | Assessment timestamp |
 
 Available classifications:
@@ -165,11 +165,29 @@ Available classifications:
 - `probable`
 - `conflicting`
 
-An observation can have multiple assessments, including assessments for different candidate assets.
+The comparison considers hostname, MAC address, and IP address. Hostname and MAC address are the principal identifiers; IP address is complementary.
+
+The classification criteria are:
+
+- `confirmed`: hostname and MAC address match, with no divergence between these identifiers
+- `probable`: hostname or MAC address matches, but another principal identifier is unavailable
+- `conflicting`: one principal identifier matches, but another available principal identifier has a different value
+
+An IP address divergence is recorded but does not independently determine the `conflicting` classification. An IP address match without a hostname or MAC address match is not sufficient to produce an assessment.
+
+The `reasons` field uses JSONB to separate the evaluated attributes into three groups:
+
+- `matching_attributes`: attributes whose values match
+- `divergent_attributes`: available attributes whose values differ
+- `unavailable_attributes`: attributes that could not be compared due to missing information
+
+Each item contains the attribute name and a description of the comparison result.
+
+An observation can have multiple assessments, including assessments for different candidate assets. There is currently no uniqueness constraint limiting the number of assessments per observation or candidate.
 
 The `confirmed` classification represents the result of the automated assessment. It is not equivalent to a human decision and does not, by itself, establish a definitive association between an observation and an asset.
 
-The `reasons` field preserves the elements that support the classification. There is currently no uniqueness constraint limiting the number of assessments per observation or candidate.
+The model can store assessments, but automatic generation and persistence have not yet been integrated into the import workflow.
 
 ### 4.2. ReconciliationDecision
 
@@ -616,4 +634,4 @@ Some definitions depend on the implementation of upcoming workflows:
 
 These definitions must consider the actual source formats and investigation scenarios, without assuming attributes or behaviors that have not yet been implemented.
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | DATA MODEL | 0.4</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | DATA MODEL | 0.5</sub>
