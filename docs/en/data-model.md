@@ -1,6 +1,6 @@
-# LASTRO
+﻿# LASTRO
 ### Data Model
-`DOCUMENTATION` | `DATA MODEL` | `VERSION 0.6`
+`DOCUMENTATION` | `DATA MODEL` | `VERSION 0.7`
 
 ## 1. Overview
 
@@ -192,8 +192,6 @@ The `candidate_observation_id` field is optional to preserve historical assessme
 
 The `confirmed` classification represents the result of the automated assessment. It is not equivalent to a human decision and does not, by itself, establish a definitive association between an observation and an asset.
 
-Each assessment records the evaluated observation, the candidate asset, and, when available, the specific observation used as evidence for the comparison. An observation can have multiple assessments, including assessments for different candidate observations belonging to the same asset. There is no uniqueness constraint limiting the number of assessments per evaluated observation and candidate combination.
-
 ### 4.2. ReconciliationDecision
 
 Represents a decision recorded by an analyst about the association between an observation and an asset.
@@ -219,7 +217,7 @@ An observation can have multiple historical decisions, but the database allows a
 
 A confirmed decision is considered active when it has `status = confirmed` and `superseded_by_id IS NULL`.
 
-When a decision is replaced, the previous record is preserved and points to the new decision through `superseded_by_id`.
+When a decision is replaced, the previous record is preserved and points to the new decision through `superseded_by_id`. This field maintains the replacement chain between decisions; it is not a general history of finding status transitions.
 
 The database prevents a decision from directly referencing itself. This constraint does not represent general cycle validation across multiple decisions.
 
@@ -302,7 +300,7 @@ Available statuses:
 - `resolved`
 - `dismissed`
 
-The `identity_key` helps identify the continuity of a finding. Its composition should consider the finding type and stable elements of the situation, not just its textual description.
+The `identity_key` helps identify the continuity of a finding. The field supports values of up to 64 characters, but its definitive composition has not yet been established. The criteria must be specific to each finding type and consider stable elements of the situation, not just its textual description. The normalization strategy and the algorithm used to generate the key also remain open decisions.
 
 The database allows only one open finding per `identity_key`.
 
@@ -314,7 +312,7 @@ Resolution and dismissal timestamps must be consistent with the finding status:
 
 `recurrence_of_id` allows a recurring finding to be linked to a previous finding. The database prevents direct self-reference but does not implement general cycle validation.
 
-The current model does not include a confidence score or a dedicated status history table.
+The current model does not include a confidence score or an implemented status history table. A `FindingTransition` entity is planned to record the initial state and subsequent status changes.
 
 ### 6.2. FindingObservation
 
@@ -332,7 +330,11 @@ The relationship is many-to-many:
 - A finding can be associated with multiple observations
 - An observation can serve as evidence for multiple findings
 
-The table has no separate identifier or additional field to classify the role of the evidence.
+The table has no separate identifier, timestamp, justification, or field to classify the individual role of the evidence. It only establishes the relationship between a finding and an observation.
+
+### 6.3. FindingTransition
+
+A dedicated entity for finding status history is planned. Its fields and behavior are described in section 8.6.
 
 ## 7. Diagram of implemented entities
 
@@ -466,7 +468,6 @@ erDiagram
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_ASSESSMENTS : evaluated
     ASSETS ||--o{ RECONCILIATION_ASSESSMENTS : candidate
     ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : candidate_observation
-    ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : candidate observation
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_DECISIONS : evaluated
     ASSETS ||--o{ RECONCILIATION_DECISIONS : associated
     RECONCILIATION_DECISIONS o|--o{ RECONCILIATION_DECISIONS : supersedes
@@ -479,7 +480,7 @@ erDiagram
 
 Optional fields are shown in the diagram without an individual nullability indicator. Whether each field is required is detailed in the tables in the previous sections.
 
-Foreign keys use `ON DELETE RESTRICT`, preserving related records and preventing deletions that could compromise history.
+The foreign keys in the finding and finding-evidence relationships use `ON DELETE RESTRICT`, preserving related records and preventing deletions that could compromise their history. Findings do not have a direct foreign key to `Vulnerability` or `VulnerabilityOccurrence`; vulnerability evidence is associated through `AssetObservation`, which can also be related to vulnerability occurrences.
 
 ## 8. Planned entities
 
@@ -556,7 +557,27 @@ Initially planned fields:
 
 When a vulnerability is detected again after a remediation has been validated, a new occurrence must be recorded. Previous history will not be erased.
 
-### 8.6. Diagram of planned entities
+### 8.6. FindingTransition
+
+Will represent the history of status changes for a finding.
+
+Initially planned fields:
+
+- `id`
+- `finding_id`
+- `previous_status`
+- `new_status`
+- `justification`
+- `source`
+- `changed_at`
+
+`previous_status` will be nullable for the initial event that records the creation of a finding with `OPEN` status. This record represents an opening event, not a transition between two existing states.
+
+The `source` field will identify whether the transition was generated by the system (`system`) or recorded by an analyst (`analyst`).
+
+The transition history is not implemented in the database yet.
+
+### 8.7. Diagram of planned entities
 
 ```mermaid id="c8k2vp"
 erDiagram
@@ -602,6 +623,16 @@ erDiagram
         timestamptz changed_at
     }
 
+    FINDING_TRANSITIONS {
+        uuid id PK
+        uuid finding_id FK
+        varchar previous_status
+        varchar new_status
+        text justification
+        varchar source
+        timestamptz changed_at
+    }
+
     INVESTIGATIONS ||--o{ INVESTIGATION_FINDINGS : groups
     FINDINGS ||--o{ INVESTIGATION_FINDINGS : participates
     ASSETS ||--o{ REMEDIATION_RECORDS : receives
@@ -609,25 +640,39 @@ erDiagram
     REMEDIATION_RECORDS ||--o{ REMEDIATION_EVIDENCE : has
     ASSET_OBSERVATIONS ||--o{ REMEDIATION_EVIDENCE : supports
     REMEDIATION_RECORDS ||--o{ REMEDIATION_STATUS_HISTORY : records
+    FINDINGS ||--o{ FINDING_TRANSITIONS : records
 ```
 
 This diagram represents only the planned conceptual structure. It does not indicate tables currently present in the database.
 
 ## 9. Integrity and history preservation
 
-The implemented structures follow these rules:
+### 9.1. Implemented guarantees
+
+The database currently enforces the following integrity rules:
 
 - Foreign keys prevent references to nonexistent records
-- Deletions involving evidence and historical records are restricted
-- Source identifiers and fingerprints have uniqueness constraints scoped to an import batch
+- Finding and finding-evidence relationships use `ON DELETE RESTRICT`
+- Source identifiers and fingerprints have conditional uniqueness constraints scoped to an import batch
 - An observation can have at most one active confirmed decision
 - Automated assessments remain separate from human decisions
 - Superseded decisions remain recorded
+- A decision cannot directly reference itself
 - Original observation data is preserved
 - An open finding cannot share its `identity_key` with another open finding
+- Finding status timestamps must be consistent with the current status
+- A finding cannot directly reference itself as its recurrence
 - Vulnerability occurrences are preserved individually
 
-Status history rules for findings and remediation still depend on the implementation of the planned structures.
+### 9.2. Planned guarantees
+
+The following rules still depend on the implementation of planned structures and workflows:
+
+- Finding status transitions must be recorded without erasing previous events
+- The initial `OPEN` event must be recorded when a finding is created
+- Finding updates and their corresponding transition records must be persisted in the same transaction
+- Remediation status changes must have a dedicated history
+- The immutability of historical transition records must be enforced by the persistence layer
 
 ## 10. Open items
 
@@ -642,4 +687,4 @@ Some definitions depend on the implementation of upcoming workflows:
 
 These definitions must consider the actual source formats and investigation scenarios, without assuming attributes or behaviors that have not yet been implemented.
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | DATA MODEL | 0.6</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | DATA MODEL | 0.7</sub>

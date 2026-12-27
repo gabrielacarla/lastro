@@ -1,7 +1,7 @@
-# LASTRO
+﻿# LASTRO
 ### Regras de negócio
 
-`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.8`
+`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.9`
 
 ---
 
@@ -60,7 +60,7 @@ Durante a importação CSV, cada nova observação válida deverá ser comparada
 
 A classificação automática não equivale à decisão do analista. Uma avaliação deverá manter seus critérios e justificativas separados da decisão humana. A classificação `CONFIRMED` representa somente o resultado da comparação automática e não cria nem confirma uma decisão humana.
 
-A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato. uma classificação de avaliação não criará nem finalizará uma decisão humana.
+A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato. Uma classificação de avaliação não criará nem finalizará uma decisão humana.
 
 O fluxo de decisões será disponibilizado pela API de reconciliação:
 
@@ -91,25 +91,144 @@ Antes de registrar uma ausência como divergência, o Lastro deverá verificar s
 
 Coletas parciais ou falhas não poderão sustentar conclusões sobre áreas que não foram examinadas.
 
-## 05 | Mudança não é necessariamente problema
+## 05 | Uma ocorrência precisa de identidade e histórico
 
-Alterações de IP, hostname ou sistema operacional não deverão gerar ocorrência automaticamente. A aplicação deverá considerar o contexto e as observações anteriores.
+Os Findings representam problemas ou situações que exigem análise. Sua identificação não deverá depender de descrições textuais, endereços IP ou hostnames isolados.
 
-Os tipos iniciais de ocorrência são:
+### Identidade e recorrência
 
-- `ASSET_NOT_IN_INVENTORY`
-- `ASSET_IDENTITY_CONFLICT`
-- `ASSET_ATTRIBUTE_CHANGED`
-- `ASSET_NOT_OBSERVED`
-- `POSSIBLE_DUPLICATE_ASSET`
-- `VULNERABILITY_STILL_PRESENT`
-- `VULNERABILITY_NOT_OBSERVED`
+Cada Finding deverá possuir uma `identity_key` estável, calculada a partir do tipo e dos identificadores próprios do problema.
 
-Uma ocorrência deverá ter uma chave estável baseada no tipo e nos elementos envolvidos. A descrição textual não será usada como identificador.
+Enquanto existir um Finding aberto com a mesma identidade, novas evidências deverão ser associadas a ele. A aplicação deverá atualizar `last_detected_at` sem apagar evidências anteriores.
 
-Enquanto uma ocorrência permanecer aberta, novas evidências do mesmo problema deverão ser anexadas à ocorrência existente. Se o problema reaparecer após resolução, uma nova ocorrência poderá ser criada e relacionada à anterior.
+Um Finding resolvido ou descartado não deverá ser reaberto silenciosamente. Se o problema voltar a ocorrer, deverá ser criado um novo Finding, relacionado ao anterior por `recurrence_of_id`.
 
-Confiança e estado são conceitos separados. A confiança expressa a força dos indícios; o estado expressa o andamento da análise.
+A composição definitiva da chave de identidade de cada tipo ainda depende de critérios técnicos específicos. As referências conceituais são:
+
+| Tipo | Elementos de identidade |
+|---|---|
+| `ASSET_NOT_IN_INVENTORY` | Tipo, fonte e identificador externo estável, quando disponível e confiável |
+| `ASSET_IDENTITY_CONFLICT` | Tipo, ativo e conflito investigado |
+| `ASSET_ATTRIBUTE_CHANGED` | Tipo e ativo |
+| `ASSET_NOT_OBSERVED` | Tipo, ativo e contexto de monitoramento |
+| `POSSIBLE_DUPLICATE_ASSET` | Tipo e conjunto canônico de ativos suspeitos |
+| `VULNERABILITY_STILL_PRESENT` | Tipo, ativo e vulnerabilidade |
+| `VULNERABILITY_NOT_OBSERVED` | Tipo, ativo e vulnerabilidade |
+
+Quando houver identidade confirmada, deverá ser utilizado o identificador interno do ativo (`Asset.id`). Para vulnerabilidades, deverá ser utilizado `Vulnerability.id`.
+
+O fingerprint de uma observação não deverá ser tratado como identidade permanente de um ativo. O `source_record_id` somente poderá ser utilizado como identificador externo estável quando o contrato da fonte garantir que ele não será reutilizado para outro ativo.
+
+### Histórico de transições
+
+Toda criação de Finding deverá registrar sua entrada no estado `OPEN`. Toda mudança posterior de estado deverá gerar um registro de transição com:
+
+- Estado anterior
+- Novo estado
+- Data da transição
+- Justificativa
+- Origem da transição (`system` ou `analyst`)
+
+Atualizações de evidências que não alterem o estado não deverão gerar transições artificiais.
+
+A atualização do Finding e o registro da transição deverão ocorrer na mesma transação. O histórico deverá preservar todas as transições anteriores e não poderá ser apagado ou sobrescrito pelo fluxo normal da aplicação.
+
+A identificação de um usuário responsável não será obrigatória na primeira versão, que opera com um único analista e sem autenticação.
+
+### ASSET_NOT_IN_INVENTORY
+
+Deverá ser aberto quando uma observação de fonte externa não possuir associação confirmada a um ativo do inventário.
+
+Novas observações compatíveis deverão atualizar o Finding aberto correspondente e ser associadas como evidências.
+
+A associação confirmada ao inventário poderá sustentar sua resolução, mas a resolução exigirá confirmação humana.
+
+A identidade deverá considerar a fonte e um identificador externo estável. Na ausência de identificador confiável, a aplicação não deverá agrupar registros automaticamente apenas porque compartilham IP, hostname ou MAC.
+
+### ASSET_IDENTITY_CONFLICT
+
+Deverá ser aberto quando houver evidências incompatíveis sobre a identidade de um ativo.
+
+A análise deverá considerar hostname, MAC e IP conforme as regras de reconciliação. Diferenças isoladas não deverão ser interpretadas automaticamente como prova de que existem ativos distintos.
+
+Novas evidências relacionadas ao mesmo conflito deverão ser associadas ao Finding aberto.
+
+A resolução exigirá confirmação humana. Uma comparação posterior sem divergências, por si só, não deverá encerrar a ocorrência.
+
+Conflitos diferentes relacionados ao mesmo ativo deverão poder ser investigados separadamente.
+
+### ASSET_ATTRIBUTE_CHANGED
+
+Deverá ser aberto quando uma comparação válida identificar mudanças relevantes em atributos do ativo, como hostname ou sistema operacional.
+
+Uma mudança isolada de IP não deverá gerar esse Finding.
+
+Deverá existir apenas um Finding aberto do tipo `ASSET_ATTRIBUTE_CHANGED` por ativo. Mudanças relevantes identificadas na mesma comparação ou em comparações posteriores deverão integrar essa ocorrência, em vez de gerar um Finding para cada atributo.
+
+O registro deverá preservar os valores anteriores e novos, além das observações que sustentam a comparação. Novas alterações relacionadas ao Finding aberto deverão ser acrescentadas sem apagar as anteriores.
+
+A resolução automática será permitida quando uma nova observação confiável, associada ao mesmo ativo, permitir comparar os atributos envolvidos e comprovar que a divergência deixou de existir ou foi revertida.
+
+Se os atributos necessários estiverem ausentes ou não puderem ser comparados, o Finding deverá permanecer aberto.
+
+### ASSET_NOT_OBSERVED
+
+Somente poderá ser aberto quando uma execução concluída tiver cobertura comprovada sobre o ativo esperado e não houver observação correspondente naquela execução.
+
+Execuções `PARTIAL` ou `FAILED`, escopos desconhecidos e cobertura insuficiente não sustentarão a abertura.
+
+Uma coleta posterior válida que volte a observar o ativo poderá resolver automaticamente o Finding.
+
+O campo `ScanExecution.scope` ainda não possui contrato estruturado e validado suficiente para sustentar essas conclusões. Portanto, a automação depende da definição desse contrato.
+
+### POSSIBLE_DUPLICATE_ASSET
+
+Deverá ser aberto quando evidências indicarem que dois ou mais registros do inventário podem representar o mesmo ativo.
+
+As observações que sustentam a suspeita deverão ser preservadas e associadas ao Finding. Novas evidências sobre os mesmos candidatos deverão atualizar a ocorrência aberta correspondente.
+
+A aplicação nunca deverá fundir ativos automaticamente.
+
+A resolução ou o descarte exigirá confirmação humana. A identidade deverá considerar o conjunto canônico de ativos envolvidos, e não um único ativo isoladamente.
+
+### VULNERABILITY_STILL_PRESENT
+
+Deverá ser aberto quando uma vulnerabilidade identificada continuar presente em uma coleta posterior válida, com cobertura suficiente para a análise.
+
+Novas detecções da mesma vulnerabilidade no mesmo ativo deverão ser associadas ao Finding aberto, atualizando `last_detected_at` e preservando as detecções anteriores.
+
+Uma varredura posterior concluída, com cobertura adequada, poderá sustentar a resolução automática quando comprovar que a vulnerabilidade deixou de estar presente.
+
+Varreduras parciais ou malsucedidas não comprovarão correção.
+
+### VULNERABILITY_NOT_OBSERVED
+
+Somente poderá ser aberto quando uma detecção anterior existir e uma varredura posterior concluída tiver cobertura comprovada sobre o ativo e a vulnerabilidade, sem encontrar nova detecção correspondente.
+
+A evidência anterior e o resultado da varredura posterior deverão permanecer associados ao Finding.
+
+A ausência em relatório incompleto ou em varredura sem cobertura comprovada não sustentará a abertura nem a resolução automática.
+
+Quando a cobertura e a confiabilidade forem insuficientes, a conclusão exigirá análise humana.
+
+A distinção operacional entre `VULNERABILITY_STILL_PRESENT` e `VULNERABILITY_NOT_OBSERVED` ainda deverá ser refinada para evitar sobreposição de gatilhos.
+
+### Critérios de implementação pendentes
+
+As regras acima definem o comportamento esperado, mas não significam que a identificação automática de Findings já esteja implementada.
+
+Ainda precisam ser definidos e validados:
+
+- A composição exata das chaves de identidade
+- O formato estruturado para registrar alterações de atributos ao longo do tempo
+- O contrato de cobertura de ativos e verificações nas execuções de coleta
+- A distinção operacional entre os dois tipos de Finding relacionados à ausência de vulnerabilidades
+- O tratamento de concorrência na criação e atualização de Findings
+- A estratégia de identidade para conjuntos de ativos suspeitos de duplicidade
+
+A resolução automática somente poderá ser implementada para os tipos cujos critérios objetivos e evidências suficientes estejam definidos. Nos demais casos, será necessária confirmação humana.
+
+Confiança e estado são conceitos distintos. A confiança expressa a força das evidências; o estado expressa o andamento da análise.
 
 ## 06 | Evidência precisa ser consultável
 
@@ -176,4 +295,4 @@ A evolução da implementação deverá respeitar as regras deste documento. Uma
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.8</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.9</sub>

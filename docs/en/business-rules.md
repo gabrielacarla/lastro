@@ -1,7 +1,7 @@
-# LASTRO
+﻿# LASTRO
 ### Business Rules
 
-`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.8`
+`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.9`
 
 ---
 
@@ -60,7 +60,7 @@ During CSV import, each new valid observation must be compared with candidate ob
 
 An automated classification is not equivalent to an analyst decision. An assessment must retain its criteria and justifications separately from the human decision. The `CONFIRMED` classification represents only the result of the automated comparison and does not create or confirm a human decision.
 
-A human decision may have the status `PENDING`, `CONFIRMED`, or `REJECTED`, and must always be linked to the observation and candidate asset. an assessment classification must not create or finalize a human decision.
+A human decision may have the status `PENDING`, `CONFIRMED`, or `REJECTED`, and must always be linked to the observation and candidate asset. An assessment classification must not create or finalize a human decision.
 
 The decision workflow is exposed through the reconciliation API:
 
@@ -91,23 +91,142 @@ Before recording an absence as a discrepancy, Lastro must verify whether the col
 
 Partial or failed collections must not support conclusions about areas that were not examined.
 
-## 05 | A change is not necessarily a problem
+## 05 | A finding needs identity and history
 
-Changes to IP address, hostname, or operating system must not automatically generate findings. The application must consider the context and previous observations.
+Findings represent problems or conditions that require investigation. Their identification must not depend on text descriptions, isolated IP addresses, or hostnames.
 
-The initial finding types are:
+### Identity and recurrence
 
-- `ASSET_NOT_IN_INVENTORY`
-- `ASSET_IDENTITY_CONFLICT`
-- `ASSET_ATTRIBUTE_CHANGED`
-- `ASSET_NOT_OBSERVED`
-- `POSSIBLE_DUPLICATE_ASSET`
-- `VULNERABILITY_STILL_PRESENT`
-- `VULNERABILITY_NOT_OBSERVED`
+Each finding must have a stable `identity_key`, calculated from its type and the identifiers specific to the problem.
 
-A finding must have a stable key based on its type and the elements involved. Its text description must not be used as an identifier.
+While an open finding with the same identity exists, new evidence must be associated with it. The application must update `last_detected_at` without removing previous evidence.
 
-While a finding remains open, new evidence of the same problem must be attached to the existing finding. If the problem reappears after resolution, a new finding may be created and linked to the previous one.
+A resolved or dismissed finding must not be silently reopened. If the problem occurs again, a new finding must be created and linked to the previous one through `recurrence_of_id`.
+
+The final composition of each finding type's identity key still depends on specific technical criteria. The conceptual references are:
+
+| Type | Identity elements |
+|---|---|
+| `ASSET_NOT_IN_INVENTORY` | Type, data source, and stable external identifier, when available and reliable |
+| `ASSET_IDENTITY_CONFLICT` | Type, asset, and investigated conflict |
+| `ASSET_ATTRIBUTE_CHANGED` | Type and asset |
+| `ASSET_NOT_OBSERVED` | Type, asset, and monitoring context |
+| `POSSIBLE_DUPLICATE_ASSET` | Type and canonical set of suspected assets |
+| `VULNERABILITY_STILL_PRESENT` | Type, asset, and vulnerability |
+| `VULNERABILITY_NOT_OBSERVED` | Type, asset, and vulnerability |
+
+When identity has been confirmed, the asset's internal identifier (`Asset.id`) must be used. For vulnerabilities, `Vulnerability.id` must be used.
+
+An observation fingerprint must not be treated as a permanent asset identifier. A `source_record_id` may only be used as a stable external identifier when the source contract guarantees that it will not be reused for another asset.
+
+### Transition history
+
+Every finding creation must record its entry into the `OPEN` state. Every subsequent state change must generate a transition record containing:
+
+- Previous state
+- New state
+- Transition date
+- Justification
+- Transition source (`system` or `analyst`)
+
+Evidence updates that do not change the state must not generate artificial transitions.
+
+Finding updates and transition records must take place within the same transaction. The history must preserve all previous transitions and must not be deleted or overwritten through the normal application workflow.
+
+Identifying a responsible user will not be mandatory in the first version, which operates with a single analyst and no authentication.
+
+### ASSET_NOT_IN_INVENTORY
+
+This finding must be opened when an observation from an external source has no confirmed association with an asset in the inventory.
+
+New compatible observations must update the corresponding open finding and be associated as evidence.
+
+A confirmed association with the inventory may support its resolution, but resolution requires human confirmation.
+
+Identity must consider the data source and a stable external identifier. Without a reliable identifier, the application must not automatically group records merely because they share an IP address, hostname, or MAC address.
+
+### ASSET_IDENTITY_CONFLICT
+
+This finding must be opened when there is incompatible evidence about an asset's identity.
+
+The analysis must consider hostname, MAC address, and IP address according to the reconciliation rules. Isolated differences must not automatically be interpreted as proof that the records represent different assets.
+
+New evidence related to the same conflict must be associated with the open finding.
+
+Resolution requires human confirmation. A subsequent comparison without divergences must not, by itself, close the finding.
+
+Different conflicts involving the same asset must be independently investigable.
+
+### ASSET_ATTRIBUTE_CHANGED
+
+This finding must be opened when a valid comparison identifies relevant changes in asset attributes, such as hostname or operating system.
+
+An isolated IP address change must not generate this finding.
+
+Only one open `ASSET_ATTRIBUTE_CHANGED` finding may exist per asset. Relevant changes identified in the same comparison or in subsequent comparisons must be grouped into that finding instead of generating one finding per attribute.
+
+The record must preserve previous and new values, as well as the observations supporting the comparison. New changes related to the open finding must be added without removing previous ones.
+
+Automatic resolution is permitted when a new reliable observation, associated with the same asset, allows the affected attributes to be compared and proves that the divergence no longer exists or has been reversed.
+
+If the required attributes are missing or cannot be compared, the finding must remain open.
+
+### ASSET_NOT_OBSERVED
+
+This finding may only be opened when a completed execution has proven coverage of the expected asset and no corresponding observation exists in that execution.
+
+`PARTIAL` or `FAILED` executions, unknown scopes, and insufficient coverage cannot support its opening.
+
+A subsequent valid collection that observes the asset again may automatically resolve the finding.
+
+`ScanExecution.scope` does not yet have a sufficiently structured and validated contract to support these conclusions. Automation therefore depends on defining that contract.
+
+### POSSIBLE_DUPLICATE_ASSET
+
+This finding must be opened when evidence indicates that two or more inventory records may represent the same asset.
+
+The observations supporting the suspicion must be preserved and associated with the finding. New evidence about the same candidates must update the corresponding open finding.
+
+The application must never merge assets automatically.
+
+Resolution or dismissal requires human confirmation. Identity must consider the canonical set of assets involved, rather than a single asset in isolation.
+
+### VULNERABILITY_STILL_PRESENT
+
+This finding must be opened when a previously identified vulnerability remains present in a subsequent valid collection with sufficient coverage for the analysis.
+
+New detections of the same vulnerability on the same asset must be associated with the open finding, updating `last_detected_at` while preserving previous detections.
+
+A subsequent completed scan with adequate coverage may support automatic resolution when it proves that the vulnerability is no longer present.
+
+Partial or failed scans do not prove remediation.
+
+### VULNERABILITY_NOT_OBSERVED
+
+This finding may only be opened when a previous detection exists and a subsequent completed scan has proven coverage of the asset and vulnerability, but contains no corresponding new detection.
+
+The previous evidence and the subsequent scan result must both remain associated with the finding.
+
+Absence from an incomplete report or a scan without proven coverage cannot support opening the finding or automatic resolution.
+
+When coverage and reliability are insufficient, the conclusion requires human review.
+
+The operational distinction between `VULNERABILITY_STILL_PRESENT` and `VULNERABILITY_NOT_OBSERVED` still needs refinement to avoid overlapping triggers.
+
+### Pending implementation criteria
+
+The rules above define the expected behavior, but do not mean that automatic finding identification has already been implemented.
+
+The following items still need to be defined and validated:
+
+- The exact composition of identity keys
+- The structured format for recording attribute changes over time
+- The coverage contract for assets and checks in scan executions
+- The operational distinction between the two vulnerability absence finding types
+- Concurrency handling when creating and updating findings
+- The identity strategy for sets of assets suspected of duplication
+
+Automatic resolution may only be implemented for finding types whose objective criteria and sufficient evidence have been defined. The remaining cases require human confirmation.
 
 Confidence and status are separate concepts. Confidence expresses the strength of the evidence; status expresses the progress of the analysis.
 
@@ -176,4 +295,4 @@ Implementation must follow the rules in this document. A feature should only be 
 
 ---
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.8</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.9</sub>

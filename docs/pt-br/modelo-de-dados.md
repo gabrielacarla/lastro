@@ -1,6 +1,6 @@
-# LASTRO
+﻿# LASTRO
 ### Modelo de dados
-`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.6`
+`DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.7`
 
 ## 1. Visão geral
 
@@ -192,8 +192,6 @@ O campo `candidate_observation_id` é opcional para preservar avaliações hist�
 
 A classificação `confirmed` representa o resultado da avaliação automática. Ela não equivale a uma decisão humana e não estabelece, por si só, uma associação definitiva entre observação e ativo.
 
-Cada avaliação registra a observação analisada, o ativo candidato e, quando disponível, a observação específica utilizada como evidência da comparação. Uma observação pode possuir várias avaliações, inclusive para diferentes observações candidatas do mesmo ativo. Não existe uma restrição de unicidade que limite a quantidade de avaliações por combinação de observação analisada e candidata.
-
 ### 4.2. ReconciliationDecision
 
 Representa uma decisão registrada pelo analista sobre a associação entre uma observação e um ativo.
@@ -219,7 +217,7 @@ Uma observação pode possuir várias decisões históricas, mas o banco permite
 
 Uma decisão confirmada é considerada ativa quando possui `status = confirmed` e `superseded_by_id IS NULL`.
 
-Quando uma decisão é substituída, o registro anterior é preservado e aponta para a nova decisão por meio de `superseded_by_id`.
+Quando uma decisão é substituída, o registro anterior é preservado e aponta para a nova decisão por meio de `superseded_by_id`. Esse relacionamento permite acompanhar a cadeia de substituição das decisões, mas não representa um histórico geral de transições de estado.
 
 O banco impede que uma decisão aponte diretamente para si mesma. Essa restrição não representa uma validação geral de ciclos entre várias decisões.
 
@@ -302,7 +300,7 @@ Status disponíveis:
 - `resolved`
 - `dismissed`
 
-A `identity_key` permite identificar a continuidade de um achado. Sua composição deve considerar o tipo e elementos estáveis da situação, não apenas a descrição textual.
+A `identity_key` permite identificar a continuidade de um achado. O campo possui capacidade para armazenar uma chave de até 64 caracteres, mas a composição definitiva ainda não foi estabelecida. Os critérios deverão ser específicos para cada tipo de achado e considerar os identificadores estáveis da situação, sem depender apenas da descrição textual. O algoritmo de geração e a forma de normalização dos componentes também permanecem em aberto.
 
 O banco permite apenas um achado aberto por `identity_key`.
 
@@ -332,7 +330,13 @@ A relação é muitos-para-muitos:
 - Um achado pode estar associado a várias observações
 - Uma observação pode servir de evidência para vários achados
 
-A tabela não possui identificador próprio nem campo adicional para classificar o papel da evidência.
+A tabela não possui identificador próprio nem campos para registrar o momento do vínculo, uma justificativa ou a classificação individual do papel da evidência. Sua função é estabelecer a associação entre o achado e a observação, sem armazenar metadados adicionais por vínculo.
+
+Um achado não possui uma chave estrangeira direta para `Vulnerability` ou `VulnerabilityOccurrence`. Sua evidência é associada por meio de `AssetObservation`; uma observação, por sua vez, pode estar relacionada a uma ocorrência de vulnerabilidade.
+
+### 6.3. FindingTransition
+
+A entidade planejada para registrar o histórico de transições de estado dos achados. Seus campos e comportamento estão descritos na seção 8.6.
 
 ## 7. Diagrama das entidades implementadas
 
@@ -466,7 +470,6 @@ erDiagram
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_ASSESSMENTS : avaliada
     ASSETS ||--o{ RECONCILIATION_ASSESSMENTS : candidata
     ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : observacao_candidata
-    ASSET_OBSERVATIONS o|--o{ RECONCILIATION_ASSESSMENTS : observacao candidata
     ASSET_OBSERVATIONS ||--o{ RECONCILIATION_DECISIONS : avaliada
     ASSETS ||--o{ RECONCILIATION_DECISIONS : associada
     RECONCILIATION_DECISIONS o|--o{ RECONCILIATION_DECISIONS : substitui
@@ -556,7 +559,25 @@ Campos inicialmente previstos:
 
 Quando uma vulnerabilidade voltar a ser detectada após uma remediação validada, uma nova ocorrência deverá ser registrada. O histórico anterior não será apagado.
 
-### 8.6. Diagrama das entidades planejadas
+### 8.6. FindingTransition
+
+Representará o histórico das transições de estado de um achado, preservando a sequência de mudanças e suas justificativas.
+
+Campos inicialmente previstos:
+
+- `id`
+- `finding_id`
+- `previous_status`
+- `new_status`
+- `justification`
+- `source`
+- `changed_at`
+
+O campo `previous_status` será nulo no evento inicial, que registra a criação do achado com estado `OPEN`. Esse registro representa o evento de abertura, e não uma transição entre dois estados existentes. A origem da transição distinguirá alterações realizadas pelo sistema (`system`) daquelas registradas por um analista (`analyst`).
+
+A entidade ainda não está implementada. A estrutura definitiva, incluindo as garantias técnicas de imutabilidade do histórico, dependerá de uma decisão posterior.
+
+### 8.7. Diagrama das entidades planejadas
 
 ```mermaid
 erDiagram
@@ -602,6 +623,16 @@ erDiagram
         timestamptz changed_at
     }
 
+    FINDING_TRANSITIONS {
+        uuid id PK
+        uuid finding_id FK
+        varchar previous_status
+        varchar new_status
+        text justification
+        varchar source
+        timestamptz changed_at
+    }
+
     INVESTIGATIONS ||--o{ INVESTIGATION_FINDINGS : reune
     FINDINGS ||--o{ INVESTIGATION_FINDINGS : participa
     ASSETS ||--o{ REMEDIATION_RECORDS : recebe
@@ -609,25 +640,43 @@ erDiagram
     REMEDIATION_RECORDS ||--o{ REMEDIATION_EVIDENCE : possui
     ASSET_OBSERVATIONS ||--o{ REMEDIATION_EVIDENCE : comprova
     REMEDIATION_RECORDS ||--o{ REMEDIATION_STATUS_HISTORY : registra
+    FINDINGS ||--o{ FINDING_TRANSITIONS : possui
 ```
 
 O diagrama representa apenas a estrutura conceitual planejada. Ele não indica tabelas existentes no banco atual.
 
 ## 9. Integridade e preservação do histórico
 
-As estruturas implementadas adotam as seguintes regras:
+### 9.1. Garantias implementadas
+
+As estruturas existentes no banco de dados adotam as seguintes regras:
 
 - Chaves estrangeiras impedem referências a registros inexistentes
-- Exclusões relacionadas às evidências e aos históricos são restringidas
+- Exclusões relacionadas às evidências e aos históricos são restringidas por `ON DELETE RESTRICT`
 - Identificadores de origem e impressões digitais possuem unicidade condicionada ao lote de importação
 - Uma observação pode possuir no máximo uma decisão confirmada e ativa
 - Avaliações automáticas permanecem separadas das decisões humanas
-- Decisões substituídas permanecem registradas
-- Dados originais das observações são preservados
+- Decisões substituídas permanecem registradas e relacionadas por `superseded_by_id`
+- Uma decisão não pode referenciar diretamente a si mesma
+- Dados originais das observações são preservados em `raw_data`
 - Um achado aberto não pode compartilhar sua `identity_key` com outro achado aberto
+- As datas de resolução e descarte dos achados devem respeitar o estado correspondente
+- A autorreferência direta de um achado recorrente é impedida
 - Ocorrências de vulnerabilidades são preservadas individualmente
 
-As regras de histórico de status de achados e remediações ainda dependem da implementação das estruturas planejadas.
+### 9.2. Garantias ainda planejadas
+
+As seguintes necessidades dependem de estruturas ou definições que ainda não foram implementadas:
+
+- Histórico persistente das transições de estado dos achados por meio de `FindingTransition`
+- Registro do evento inicial `OPEN` na criação do Finding
+- Atualização do Finding e registro da transição correspondente na mesma transação
+- Preservação do histórico de estados das remediações por meio de `RemediationStatusHistory`
+- Garantias técnicas de imutabilidade dos registros históricos
+- Critérios definitivos para a composição da `identity_key` de cada tipo de achado
+- Contrato verificável de cobertura das execuções de coleta para sustentar conclusões sobre ausência de ativos ou vulnerabilidades
+
+A existência de uma regra documentada nesta seção não significa que ela já esteja protegida por uma constraint ou mecanismo específico do banco de dados.
 
 ## 10. Pontos em aberto
 
@@ -637,9 +686,16 @@ Algumas definições dependem da implementação dos próximos fluxos:
 - Estratégia de identificação de vulnerabilidades sem CVE
 - Critérios para identificar atributos estáveis de um ativo
 - Estratégia de geração da impressão digital de registros
+- Composição da `identity_key` para cada tipo de achado e algoritmo de geração
+- Identificadores confiáveis para consolidar achados de cada tipo
+- Representação de grupos de ativos candidatos a duplicidade
+- Estrutura para preservar valores anteriores e novos em mudanças de atributos
+- Contrato de cobertura das execuções de coleta
+- Critérios de detecção e resolução para os tipos de achado relacionados a vulnerabilidades
 - Estrutura e ciclo de vida das investigações
 - Estrutura de evidências e histórico das remediações
+- Mecanismo técnico para proteger a imutabilidade dos históricos
 
 Essas definições deverão considerar os formatos reais das fontes e os cenários de investigação, sem presumir atributos ou comportamentos que ainda não foram implementados.
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.6</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | MODELO DE DADOS | 0.7</sub>
