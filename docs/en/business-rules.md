@@ -1,7 +1,7 @@
 # LASTRO
 ### Business Rules
 
-`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.6`
+`DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.8`
 
 ---
 
@@ -60,7 +60,24 @@ During CSV import, each new valid observation must be compared with candidate ob
 
 An automated classification is not equivalent to an analyst decision. An assessment must retain its criteria and justifications separately from the human decision. The `CONFIRMED` classification represents only the result of the automated comparison and does not create or confirm a human decision.
 
-A human decision may have the status `PENDING`, `CONFIRMED`, or `REJECTED`, and must always be linked to the observation and candidate asset.
+A human decision may have the status `PENDING`, `CONFIRMED`, or `REJECTED`, and must always be linked to the observation and candidate asset. an assessment classification must not create or finalize a human decision.
+
+The decision workflow is exposed through the reconciliation API:
+
+| Method | Endpoint | Responsibility |
+|---|---|---|
+| `GET` | `/reconciliation/observations/{observation_id}/assessments` | Retrieve an observation's automated assessments |
+| `GET` | `/reconciliation/observations/{observation_id}/decisions` | Retrieve decisions and their history |
+| `POST` | `/reconciliation/decisions` | Register a new decision |
+| `PATCH` | `/reconciliation/decisions/{decision_id}` | Finalize a pending decision |
+
+Creating a decision requires `observation_id` and `asset_id`. The justification is optional at this stage. Every newly created decision must start with `status = PENDING`.
+
+A `PENDING` decision may remain without a justification. Finalizing it as `CONFIRMED` or `REJECTED` requires a non-empty justification, with a limit of 2,000 characters. Whitespace-only justifications are not accepted. A finalized decision cannot be changed again.
+
+When replacing a confirmed association, finalization must use `supersedes_decision_id` to identify the previous decision. Replacement is only accepted when the new decision is being confirmed and the previous decision exists, belongs to the same observation, is confirmed, and has not already been superseded.
+
+The previous decision's justification and other data must remain preserved in the history and must not be overwritten. Replacing the previous association and confirming the new decision must take place within the same transaction. If the operation fails, its changes must be rolled back.
 
 An observation may remain without a confirmed association. It must not be forced into an asset merely to complete a record.
 
@@ -150,7 +167,7 @@ The preceding rules define the expected behavior. The current state of the code 
 | Conflict detection | Implemented for comparisons between primary identifiers |
 | Attribute recording | Implemented for matching, divergent, and unavailable attributes, with justifications |
 | Assessment persistence | Automatic generation and persistence integrated into CSV import, with the candidate observation recorded |
-| Human decisions | Model, statuses, and history preservation implemented; API and interface decision workflow still pending |
+| Human decisions | Model, statuses, history preservation, and API for retrieval, creation, and finalization implemented and tested; interface still pending |
 | Automatic finding identification | Not yet implemented |
 | Investigations | Planned |
 | Remediations | Planned |
@@ -159,4 +176,4 @@ Implementation must follow the rules in this document. A feature should only be 
 
 ---
 
-<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.6</sub>
+<sub>LASTRO | TECHNICAL DOCUMENTATION | BUSINESS RULES | 0.8</sub>

@@ -1,7 +1,7 @@
 # LASTRO
 ### Regras de negócio
 
-`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.6`
+`DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.8`
 
 ---
 
@@ -60,7 +60,24 @@ Durante a importação CSV, cada nova observação válida deverá ser comparada
 
 A classificação automática não equivale à decisão do analista. Uma avaliação deverá manter seus critérios e justificativas separados da decisão humana. A classificação `CONFIRMED` representa somente o resultado da comparação automática e não cria nem confirma uma decisão humana.
 
-A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato.
+A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato. uma classificação de avaliação não criará nem finalizará uma decisão humana.
+
+O fluxo de decisões será disponibilizado pela API de reconciliação:
+
+| Método | Endpoint | Responsabilidade |
+|---|---|---|
+| `GET` | `/reconciliation/observations/{observation_id}/assessments` | Consultar as avaliações automáticas de uma observação |
+| `GET` | `/reconciliation/observations/{observation_id}/decisions` | Consultar as decisões e seu histórico |
+| `POST` | `/reconciliation/decisions` | Registrar uma nova decisão |
+| `PATCH` | `/reconciliation/decisions/{decision_id}` | Finalizar uma decisão pendente |
+
+A criação de uma decisão deverá informar `observation_id` e `asset_id`. A justificativa será opcional nesse momento. Toda decisão recém-criada deverá começar com `status = PENDING`.
+
+Uma decisão `PENDING` poderá permanecer sem justificativa. Para finalizá-la como `CONFIRMED` ou `REJECTED`, será obrigatória uma justificativa não vazia, com limite de 2.000 caracteres. Espaços em branco isolados não serão aceitos. Uma decisão finalizada não poderá ser alterada novamente.
+
+Ao substituir uma associação confirmada, a finalização deverá utilizar `supersedes_decision_id` para identificar a decisão anterior. A substituição somente será aceita quando a nova decisão estiver sendo confirmada e a decisão anterior existir, pertencer à mesma observação, estiver confirmada e ainda não tiver sido substituída.
+
+A justificativa e os demais dados da decisão anterior deverão permanecer preservados no histórico, sem serem sobrescritos. A substituição e a confirmação da nova decisão deverão ocorrer na mesma transação. Se a operação falhar, suas alterações deverão ser revertidas.
 
 Uma observação poderá permanecer sem associação confirmada. Não deverá ser forçada a um ativo apenas para completar o cadastro.
 
@@ -150,7 +167,7 @@ As regras anteriores definem o comportamento esperado. O estado atual do código
 | Identificação de conflitos | Implementada na comparação entre identificadores principais |
 | Registro de atributos | Implementado para atributos correspondentes, divergentes e indisponíveis, com justificativas |
 | Persistência de avaliações | Geração e persistência automáticas integradas à importação CSV, com registro da observação candidata utilizada |
-| Decisões humanas | Modelo, estados e preservação de histórico implementados; fluxo de decisão pela API e interface ainda pendente |
+| Decisões humanas | Modelo, estados, preservação de histórico e API de consulta, criação e finalização implementados e testados; interface ainda pendente |
 | Identificação automática de ocorrências | Ainda não implementada |
 | Investigações | Planejadas |
 | Remediações | Planejadas |
@@ -159,4 +176,4 @@ A evolução da implementação deverá respeitar as regras deste documento. Uma
 
 ---
 
-<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.6</sub>
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | REGRAS DE NEGÓCIO | 0.8</sub>

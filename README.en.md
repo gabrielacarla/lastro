@@ -119,7 +119,7 @@ lastro/
 
 The files in `data/samples/` contain fictional records for testing and demonstrating Lastro.
 
-- [Data and scenario descriptions](data/samples/README.md)
+- [Data and scenario descriptions](data/samples/README.en.md)
 - `inventario.csv`: records from an inventory source
 - `discovery.csv`: records from a discovery source
 

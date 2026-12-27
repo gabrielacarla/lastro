@@ -3,6 +3,7 @@ from sqlalchemy import text
 
 from app.database import engine
 from app.routers.imports import router as imports_router
+from app.routers.reconciliation import router as reconciliation_router
 
 
 app = FastAPI(
@@ -12,6 +13,7 @@ app = FastAPI(
 )
 
 app.include_router(imports_router)
+app.include_router(reconciliation_router)
 
 
 @app.get("/health")
