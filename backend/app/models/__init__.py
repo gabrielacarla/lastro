@@ -1,4 +1,7 @@
-﻿from app.models.associations import finding_observations
+﻿from app.models.associations import (
+    finding_assessments,
+    finding_observations,
+)
 from app.models.enums import (
     DataSourceType,
     FindingStatus,
@@ -36,5 +39,6 @@ __all__ = [
     "ScanExecutionStatus",
     "Vulnerability",
     "VulnerabilityOccurrence",
+    "finding_assessments",
     "finding_observations",
 ]

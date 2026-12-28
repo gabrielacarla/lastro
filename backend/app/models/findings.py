@@ -18,11 +18,12 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.associations import finding_observations
+from app.models.associations import finding_assessments, finding_observations
 from app.models.enums import FindingStatus, FindingType
 
 if TYPE_CHECKING:
     from app.models.assets import AssetObservation
+    from app.models.reconciliation import ReconciliationAssessment
 
 
 class Finding(Base):
@@ -106,6 +107,10 @@ class Finding(Base):
 
     observations: Mapped[list[AssetObservation]] = relationship(
         secondary=finding_observations,
+        back_populates="findings",
+    )
+    assessments: Mapped[list[ReconciliationAssessment]] = relationship(
+        secondary=finding_assessments,
         back_populates="findings",
     )
     recurrence_of: Mapped[Finding | None] = relationship(

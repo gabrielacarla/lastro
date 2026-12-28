@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime, timezone
 
 import pytest
@@ -8,14 +8,19 @@ from sqlalchemy.orm import Session
 
 from app.database import engine
 from app.models import (
+    Asset,
     AssetObservation,
     DataSource,
     DataSourceType,
     Finding,
     FindingStatus,
     FindingType,
+    ReconciliationAssessment,
+    ReconciliationClassification,
+    finding_assessments,
     finding_observations,
 )
+
 
 @pytest.fixture
 def db_session():
@@ -32,6 +37,7 @@ def db_session():
         session.close()
         transaction.rollback()
         connection.close()
+
 
 @pytest.fixture
 def finding_records(db_session):
@@ -53,6 +59,37 @@ def finding_records(db_session):
 
     return observations
 
+
+@pytest.fixture
+def assessment_records(db_session, finding_records):
+    asset = Asset()
+    db_session.add(asset)
+    db_session.flush()
+
+    assessments = [
+        ReconciliationAssessment(
+            observation=observation,
+            candidate_asset=asset,
+            classification=ReconciliationClassification.CONFIRMED,
+            reasons={
+                "matching_attributes": [
+                    {"attribute": "hostname"},
+                ],
+                "divergent_attributes": [
+                    {"attribute": "mac_address"},
+                ],
+                "unavailable_attributes": [],
+            },
+        )
+        for observation in finding_records
+    ]
+
+    db_session.add_all(assessments)
+    db_session.flush()
+
+    return asset, assessments
+
+
 def create_finding(identity_key="a" * 64, **kwargs):
     return Finding(
         finding_type=FindingType.ASSET_IDENTITY_CONFLICT,
@@ -61,6 +98,7 @@ def create_finding(identity_key="a" * 64, **kwargs):
         description="Foram encontradas informações divergentes.",
         **kwargs,
     )
+
 
 def test_creates_open_finding(db_session):
     finding = create_finding()
@@ -73,6 +111,7 @@ def test_creates_open_finding(db_session):
     assert finding.resolved_at is None
     assert finding.dismissed_at is None
 
+
 def test_prevents_duplicate_open_findings(db_session):
     db_session.add(create_finding())
     db_session.flush()
@@ -83,6 +122,7 @@ def test_prevents_duplicate_open_findings(db_session):
         with db_session.begin_nested():
             db_session.add(duplicate)
             db_session.flush()
+
 
 @pytest.mark.parametrize(
     ("status", "timestamp_field"),
@@ -111,6 +151,7 @@ def test_allows_new_finding_after_previous_one_is_closed(
     assert new_finding.id is not None
     assert new_finding.identity_key == previous.identity_key
 
+
 def test_links_multiple_observations_to_finding(
     db_session,
     finding_records,
@@ -129,6 +170,7 @@ def test_links_multiple_observations_to_finding(
 
     assert total == 2
 
+
 def test_prevents_duplicate_observation_link(
     db_session,
     finding_records,
@@ -144,6 +186,7 @@ def test_prevents_duplicate_observation_link(
             finding.observations.append(finding_records[0])
             db_session.flush()
 
+
 def test_prevents_finding_from_referencing_itself(db_session):
     finding = create_finding()
     db_session.add(finding)
@@ -152,4 +195,94 @@ def test_prevents_finding_from_referencing_itself(db_session):
     with pytest.raises(IntegrityError):
         with db_session.begin_nested():
             finding.recurrence_of_id = finding.id
+            db_session.flush()
+
+
+def test_links_multiple_assessments_to_finding(
+    db_session,
+    assessment_records,
+):
+    _, assessments = assessment_records
+    finding = create_finding()
+
+    finding.assessments.extend(assessments)
+
+    db_session.add(finding)
+    db_session.flush()
+
+    total = db_session.scalar(
+        select(func.count()).select_from(finding_assessments).where(
+            finding_assessments.c.finding_id == finding.id,
+        )
+    )
+
+    assert total == 2
+    assert set(finding.assessments) == set(assessments)
+
+
+def test_links_multiple_findings_to_assessment(
+    db_session,
+    assessment_records,
+):
+    _, assessments = assessment_records
+    assessment = assessments[0]
+
+    findings = [
+        create_finding(identity_key="b" * 64),
+        create_finding(identity_key="c" * 64),
+    ]
+
+    assessment.findings.extend(findings)
+
+    db_session.add_all(findings)
+    db_session.flush()
+
+    total = db_session.scalar(
+        select(func.count()).select_from(finding_assessments).where(
+            finding_assessments.c.assessment_id == assessment.id,
+        )
+    )
+
+    assert total == 2
+    assert set(assessment.findings) == set(findings)
+
+
+def test_assessment_relationship_is_available_from_both_sides(
+    db_session,
+    assessment_records,
+):
+    _, assessments = assessment_records
+    finding = create_finding()
+
+    finding.assessments.append(assessments[0])
+
+    db_session.add(finding)
+    db_session.flush()
+    db_session.expire_all()
+
+    persisted_finding = db_session.get(Finding, finding.id)
+    persisted_assessment = db_session.get(
+        ReconciliationAssessment,
+        assessments[0].id,
+    )
+
+    assert persisted_assessment in persisted_finding.assessments
+    assert persisted_finding in persisted_assessment.findings
+
+
+def test_prevents_duplicate_assessment_link(
+    db_session,
+    assessment_records,
+):
+    _, assessments = assessment_records
+    finding = create_finding()
+
+    finding.assessments.append(assessments[0])
+
+    db_session.add(finding)
+    db_session.flush()
+
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            finding.assessments.append(assessments[0])
             db_session.flush()
