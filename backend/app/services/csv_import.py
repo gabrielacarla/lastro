@@ -16,6 +16,9 @@ from app.models import (
     ImportBatchStatus,
     ReconciliationAssessment,
 )
+from app.services.finding_lifecycle import (
+    process_reconciliation_assessment,
+)
 from app.services.reconciliation import (
     compare_observations,
     find_candidate_observations,
@@ -202,6 +205,8 @@ def generate_reconciliation_assessments(
     db: Session,
     observations: list[AssetObservation],
 ) -> None:
+    assessments = []
+
     for observation in observations:
         candidates_by_asset = find_candidate_observations(
             db,
@@ -220,7 +225,7 @@ def generate_reconciliation_assessments(
 
                 classification, reasons = comparison
 
-                db.add(
+                assessments.append(
                     ReconciliationAssessment(
                         observation=observation,
                         candidate_observation=candidate_observation,
@@ -230,6 +235,12 @@ def generate_reconciliation_assessments(
                     )
                 )
 
+    if assessments:
+        db.add_all(assessments)
+        db.flush()
+
+        for assessment in assessments:
+            process_reconciliation_assessment(db, assessment)
 
 def import_csv(
     db: Session,

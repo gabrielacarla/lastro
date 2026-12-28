@@ -11,6 +11,9 @@ from app.models import (
     AssetObservation,
     DataSource,
     DataSourceType,
+    Finding,
+    FindingStatus,
+    FindingType,
     ImportBatch,
     ImportBatchStatus,
     ReconciliationAssessment,
@@ -513,6 +516,12 @@ def test_generates_assessment_with_candidate_observation_provenance(
         }
     ]
 
+    total_findings = db_session.scalar(
+        select(func.count(Finding.id))
+    )
+
+    assert total_findings == 0
+
 
 def test_does_not_generate_duplicate_assessments_when_file_is_reimported(
     db_session,
@@ -520,7 +529,7 @@ def test_does_not_generate_duplicate_assessments_when_file_is_reimported(
     confirmed_candidate,
 ):
     content = csv_content(
-        "record-2,server-01,192.168.1.20,00:11:22:33:44:55,"
+        "record-2,server-02,192.168.1.20,00:11:22:33:44:55,"
         "Linux,2026-12-08T11:00:00Z"
     )
 
@@ -543,8 +552,13 @@ def test_does_not_generate_duplicate_assessments_when_file_is_reimported(
 
     assert first_duplicate is False
     assert second_duplicate is True
+    total_findings = db_session.scalar(
+        select(func.count(Finding.id))
+    )
+
     assert second_batch.id == first_batch.id
     assert total_assessments == 1
+    assert total_findings == 1
 
 
 def test_does_not_generate_assessments_without_confirmed_candidates(
@@ -574,3 +588,56 @@ def test_does_not_generate_assessments_without_confirmed_candidates(
     assert batch.processed_records == 1
     assert total_assets == 0
     assert total_assessments == 0
+
+
+def test_creates_finding_for_divergent_hostname_during_import(
+    db_session,
+    inventory_source,
+    confirmed_candidate,
+):
+    candidate_asset, candidate_observation = confirmed_candidate
+
+    content = csv_content(
+        "record-2,server-02,192.168.1.20,00:11:22:33:44:55,"
+        "Linux,2026-12-08T11:00:00Z"
+    )
+
+    batch, duplicate = import_csv(
+        db_session,
+        data_source_id=inventory_source.id,
+        filename="discovery.csv",
+        content=content,
+    )
+
+    imported_observation = db_session.scalar(
+        select(AssetObservation).where(
+            AssetObservation.import_batch_id == batch.id
+        )
+    )
+
+    assessment = db_session.scalar(
+        select(ReconciliationAssessment).where(
+            ReconciliationAssessment.observation_id
+            == imported_observation.id
+        )
+    )
+
+    finding = db_session.scalar(
+        select(Finding).where(
+            Finding.finding_type
+            == FindingType.ASSET_IDENTITY_CONFLICT
+        )
+    )
+
+    assert duplicate is False
+    assert imported_observation is not None
+    assert assessment is not None
+    assert assessment.candidate_asset_id == candidate_asset.id
+    assert finding is not None
+    assert finding.status == FindingStatus.OPEN
+    assert finding.title == "Conflito de identidade | hostname"
+    assert "Valor observado: server-02" in finding.description
+    assert "Valor de referência: server-01" in finding.description
+    assert assessment in finding.assessments
+    assert imported_observation in finding.observations
+    assert candidate_observation not in finding.observations
