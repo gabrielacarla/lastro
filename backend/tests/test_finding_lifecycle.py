@@ -13,6 +13,7 @@ from app.models import (
     DataSourceType,
     Finding,
     FindingStatus,
+    FindingStatusHistory,
     FindingType,
     ReconciliationAssessment,
     ReconciliationClassification,
@@ -492,3 +493,129 @@ def test_creates_independent_findings_for_different_attributes(
     assert len(mac_findings) == 1
     assert hostname_findings[0].id != mac_findings[0].id
     assert hostname_findings[0].identity_key != mac_findings[0].identity_key
+
+def test_creates_initial_open_status_history(
+    db_session,
+    reconciliation_context,
+):
+    assessment = create_assessment(
+        db_session,
+        reconciliation_context,
+        ["hostname"],
+    )
+
+    findings = process_reconciliation_assessment(
+        db_session,
+        assessment,
+    )
+    db_session.flush()
+
+    finding = findings[0]
+
+    assert len(finding.status_history) == 1
+
+    history = finding.status_history[0]
+
+    assert history.finding_id == finding.id
+    assert history.previous_status is None
+    assert history.new_status == FindingStatus.OPEN
+    assert history.changed_at == finding.created_at
+    assert history.reason is None
+
+
+def test_does_not_duplicate_initial_history_when_finding_is_updated(
+    db_session,
+    reconciliation_context,
+):
+    first_assessment = create_assessment(
+        db_session,
+        reconciliation_context,
+        ["hostname"],
+    )
+
+    findings = process_reconciliation_assessment(
+        db_session,
+        first_assessment,
+    )
+    db_session.flush()
+
+    finding = findings[0]
+
+    second_assessment = create_assessment(
+        db_session,
+        reconciliation_context,
+        ["hostname"],
+        observed_values={"hostname": "server-03"},
+    )
+
+    process_reconciliation_assessment(
+        db_session,
+        second_assessment,
+    )
+    db_session.flush()
+
+    assert len(finding.status_history) == 1
+    assert finding.status_history[0].new_status == FindingStatus.OPEN
+
+
+def test_links_recurrences_to_the_immediately_previous_finding(
+    db_session,
+    reconciliation_context,
+):
+    first_assessment = create_assessment(
+        db_session,
+        reconciliation_context,
+        ["hostname"],
+    )
+    first_findings = process_reconciliation_assessment(
+        db_session,
+        first_assessment,
+    )
+    db_session.flush()
+
+    first_finding = first_findings[0]
+
+    assert first_finding.recurrence_of_id is None
+
+    first_finding.status = FindingStatus.RESOLVED
+    first_finding.resolved_at = datetime.now(timezone.utc)
+    db_session.flush()
+
+    second_assessment = create_assessment(
+        db_session,
+        reconciliation_context,
+        ["hostname"],
+        observed_values={"hostname": "server-03"},
+    )
+    second_findings = process_reconciliation_assessment(
+        db_session,
+        second_assessment,
+    )
+    db_session.flush()
+
+    second_finding = second_findings[0]
+
+    assert second_finding.recurrence_of_id == first_finding.id
+    assert second_finding.identity_key == first_finding.identity_key
+
+    second_finding.status = FindingStatus.RESOLVED
+    second_finding.resolved_at = datetime.now(timezone.utc)
+    db_session.flush()
+
+    third_assessment = create_assessment(
+        db_session,
+        reconciliation_context,
+        ["hostname"],
+        observed_values={"hostname": "server-04"},
+    )
+    third_findings = process_reconciliation_assessment(
+        db_session,
+        third_assessment,
+    )
+    db_session.flush()
+
+    third_finding = third_findings[0]
+
+    assert third_finding.recurrence_of_id == second_finding.id
+    assert third_finding.recurrence_of_id != first_finding.id
+    assert third_finding.identity_key == first_finding.identity_key

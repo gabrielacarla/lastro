@@ -23,6 +23,7 @@ from app.models.enums import FindingStatus, FindingType
 
 if TYPE_CHECKING:
     from app.models.assets import AssetObservation
+    from app.models.finding_status_history import FindingStatusHistory
     from app.models.reconciliation import ReconciliationAssessment
 
 
@@ -112,6 +113,10 @@ class Finding(Base):
     assessments: Mapped[list[ReconciliationAssessment]] = relationship(
         secondary=finding_assessments,
         back_populates="findings",
+    )
+    status_history: Mapped[list[FindingStatusHistory]] = relationship(
+        back_populates="finding",
+        order_by="FindingStatusHistory.changed_at",
     )
     recurrence_of: Mapped[Finding | None] = relationship(
         remote_side="Finding.id",

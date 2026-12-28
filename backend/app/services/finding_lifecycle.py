@@ -1,9 +1,10 @@
 ﻿from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.models import (
     Finding,
     FindingStatus,
+    FindingStatusHistory,
     FindingType,
     ReconciliationAssessment,
 )
@@ -31,6 +32,23 @@ def _build_description(
         f"do {label} registrado na observação de referência.\n\n"
         f"Valor observado: {observed_value}\n"
         f"Valor de referência: {reference_value}"
+    )
+
+
+def _register_initial_status(
+    db: Session,
+    finding: Finding,
+) -> None:
+    db.flush()
+
+    db.add(
+        FindingStatusHistory(
+            finding=finding,
+            previous_status=None,
+            new_status=FindingStatus.OPEN,
+            changed_at=finding.created_at,
+            reason=None,
+        )
     )
 
 
@@ -88,6 +106,23 @@ def process_reconciliation_assessment(
         )
 
         if finding is None:
+            successor = aliased(Finding)
+
+            previous_finding = db.scalar(
+                select(Finding)
+                .where(
+                    Finding.identity_key == identity_key,
+                    ~select(successor.id)
+                    .where(successor.recurrence_of_id == Finding.id)
+                    .exists(),
+                )
+                .order_by(
+                    Finding.created_at.desc(),
+                    Finding.id.desc(),
+                )
+                .limit(1)
+            )
+
             finding = Finding(
                 finding_type=FindingType.ASSET_IDENTITY_CONFLICT,
                 identity_key=identity_key,
@@ -95,8 +130,14 @@ def process_reconciliation_assessment(
                 description=description,
                 first_detected_at=assessment.evaluated_at,
                 last_detected_at=assessment.evaluated_at,
+                recurrence_of_id=(
+                    previous_finding.id
+                    if previous_finding is not None
+                    else None
+                ),
             )
             db.add(finding)
+            _register_initial_status(db, finding)
         else:
             finding.description = description
             finding.last_detected_at = assessment.evaluated_at

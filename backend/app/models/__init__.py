@@ -18,6 +18,7 @@ from app.models.reconciliation import (
     ReconciliationDecision,
 )
 from app.models.findings import Finding
+from app.models.finding_status_history import FindingStatusHistory
 from app.models.vulnerabilities import Vulnerability, VulnerabilityOccurrence
 
 
@@ -28,6 +29,7 @@ __all__ = [
     "DataSourceType",
     "Finding",
     "FindingStatus",
+    "FindingStatusHistory",
     "FindingType",
     "ImportBatch",
     "ImportBatchStatus",
