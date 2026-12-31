@@ -1,0 +1,330 @@
+﻿#root {
+  min-height: 100vh;
+}
+
+.system-shell {
+  width: min(calc(100% - 64px), 1080px);
+  min-height: 100vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.system-header {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--gray);
+}
+
+.header-main {
+  position: relative;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-main .wordmark {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.header-main .language-selector {
+  position: absolute;
+  right: 0;
+}
+
+.wordmark {
+  justify-self: start;
+  color: var(--white);
+  font-family: var(--editorial);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.08em;
+  text-decoration: none;
+}
+
+.header-context {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--light-gray);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.header-separator,
+.heading-separator,
+.footer-separator {
+  color: var(--gray);
+}
+
+.language-selector {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.language-label {
+  color: var(--gray);
+}
+
+.language-options {
+  display: flex;
+  border: 1px solid var(--gray);
+}
+
+.language-option {
+  min-width: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.language-option + .language-option {
+  border-left: 1px solid var(--gray);
+}
+
+.language-option.is-active {
+  background: var(--white);
+  color: var(--black);
+}
+
+.language-option:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+
+.identity-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 76px 24px 72px;
+  border-bottom: 1px solid var(--gray);
+}
+
+.identity-art {
+  margin: 0;
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: clamp(13px, 2vw, 18px);
+  font-weight: 500;
+  line-height: 2;
+  letter-spacing: 0.025em;
+  white-space: pre;
+}
+
+.workflow-section {
+  padding: 34px 0 38px;
+  border-bottom: 1px solid var(--gray);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--light-gray);
+  font-family: var(--mono-heading);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.workflow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 34px;
+}
+
+.workflow-item {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border-left: 1px solid var(--gray);
+  text-align: center;
+}
+
+.workflow-item:first-child {
+  padding: 0 20px;
+  border-left: 0;
+}
+
+.step-index {
+  color: var(--gray);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-name {
+  color: var(--white);
+  font-family: var(--mono-heading);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.workflow-arrow {
+  position: absolute;
+  top: 16px;
+  right: 12px;
+  color: var(--gray);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.investigation-section {
+  flex: 1;
+  padding: 34px 0 48px;
+}
+
+.investigation-section .section-heading h1 {
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.investigation-panel {
+  margin-top: 26px;
+  border-top: 1px solid var(--gray);
+  border-bottom: 1px solid var(--gray);
+  background: var(--black);
+}
+
+.empty-state {
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 36px 24px;
+  text-align: center;
+}
+
+.empty-state-marker {
+  color: var(--light-gray);
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.empty-state p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--light-gray);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.system-footer {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--gray);
+  color: var(--gray);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 760px) {
+  .system-shell {
+    width: calc(100% - 36px);
+  }
+
+  .header-context {
+    font-size: 10px;
+  }
+
+  .identity-section {
+    padding: 58px 12px;
+  }
+
+  .workflow-section {
+    padding: 30px 0;
+  }
+
+  .workflow {
+    gap: 26px 0;
+  }
+
+  .workflow-item {
+    padding: 0 12px;
+  }
+
+  .step-name {
+    font-size: 13px;
+  }
+
+  .workflow-arrow {
+    right: 4px;
+  }
+
+  .investigation-section {
+    padding-top: 30px;
+  }
+}
+
+@media (max-width: 480px) {
+  .system-shell {
+    width: calc(100% - 28px);
+  }
+
+  .header-context {
+    gap: 8px;
+    font-size: 9px;
+  }
+
+  .identity-art {
+    font-size: 12px;
+  }
+
+  .workflow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 28px;
+  }
+
+  .workflow-item:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .workflow-arrow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
