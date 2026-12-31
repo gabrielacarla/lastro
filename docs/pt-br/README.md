@@ -2,7 +2,7 @@
 
 Esta pasta reúne a documentação técnica do Lastro em português brasileiro.
 
-## 1. Documentação técnica
+## 1 | Documentação técnica
 
 - [Arquitetura](arquitetura.md)
 - [Fluxo de investigação](fluxo-de-investigação.md)
@@ -11,7 +11,7 @@ Esta pasta reúne a documentação técnica do Lastro em português brasileiro.
 - [Regras de negócio](regras-de-negócio.md)
 - [Requisitos](requisitos.md)
 
-## 2. Decisões arquiteturais
+## 2 | Decisões arquiteturais
 
 - [001 | Monólito modular](decisões/001-monólito-modular.md)
 - [002 | Persistência com PostgreSQL](decisões/002-persistência-postgresql.md)

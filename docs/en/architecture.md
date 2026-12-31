@@ -1,4 +1,4 @@
-# LASTRO
+﻿# Lastro
 ### Application Architecture
 
 `DOCUMENTATION` | `ARCHITECTURE` | `VERSION 0.3`

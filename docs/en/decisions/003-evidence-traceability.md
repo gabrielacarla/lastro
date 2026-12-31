@@ -17,3 +17,5 @@ Keep immutable observations as source records and link them to occurrences, deci
 - The model will include association and history tables
 - Deletions must respect historical relationships
 - Descriptions and notes complement, but do not replace, source references
+
+<sub>LASTRO | TECHNICAL DOCUMENTATION | ARCHITECTURAL DECISIONS | 0.1</sub>

@@ -1,4 +1,4 @@
-# LASTRO
+﻿# Lastro
 ### Plano de implementação
 
 `DOCUMENTAÇÃO` | `PLANO DE IMPLEMENTAÇÃO` | `VERSÃO 0.4`

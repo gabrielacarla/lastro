@@ -1,8 +1,8 @@
-﻿# LASTRO
+# Lastro
 ### Data Model
 `DOCUMENTATION` | `DATA MODEL` | `VERSION 0.7`
 
-## 1. Overview
+## 1 | Overview
 
 Lastro's data model separates four main concepts:
 
@@ -15,9 +15,9 @@ This separation makes it possible to preserve source and observation history wit
 
 This document distinguishes structures already implemented in the database from entities that are still planned.
 
-## 2. Data sources and scans
+## 2 | Data sources and scans
 
-### 2.1. DataSource
+### 2.1 | DataSource
 
 Represents a source of information used by Lastro.
 
@@ -41,7 +41,7 @@ Available source types:
 
 A source can have multiple import batches, scan executions, and observations.
 
-### 2.2. ScanExecution
+### 2.2 | ScanExecution
 
 Represents a scan execution associated with a source.
 
@@ -65,7 +65,7 @@ An execution belongs to one source and can be associated with multiple import ba
 
 The scope is stored as JSONB. Its detailed structure still depends on the implementation of comparison scenarios. The absence of a record can only be interpreted in the context of scan coverage and scope.
 
-### 2.3. ImportBatch
+### 2.3 | ImportBatch
 
 Represents the import of a file received from a source.
 
@@ -94,9 +94,9 @@ An import belongs to a source and may be associated with a scan execution. This 
 
 The file hash has a non-unique database index. This index does not establish a uniqueness constraint.
 
-## 3. Assets and observations
+## 3 | Assets and observations
 
-### 3.1. Asset
+### 3.1 | Asset
 
 Represents the logical identity of an asset.
 
@@ -112,7 +112,7 @@ An asset has no direct relationship with `AssetObservation`. Its association wit
 
 Observed technical attributes should not be treated as permanent asset properties without considering their source and collection time.
 
-### 3.2. AssetObservation
+### 3.2 | AssetObservation
 
 Represents a record received from an external source.
 
@@ -144,9 +144,9 @@ The fingerprint helps identify duplicate records within an import context. It do
 
 Original data is preserved in `raw_data`, regardless of any normalization applied to known fields.
 
-## 4. Asset reconciliation
+## 4 | Asset reconciliation
 
-### 4.1. ReconciliationAssessment
+### 4.1 | ReconciliationAssessment
 
 Represents an automated evaluation of a possible match between an observation and a candidate asset.
 
@@ -192,7 +192,7 @@ The `candidate_observation_id` field is optional to preserve historical assessme
 
 The `confirmed` classification represents the result of the automated assessment. It is not equivalent to a human decision and does not, by itself, establish a definitive association between an observation and an asset.
 
-### 4.2. ReconciliationDecision
+### 4.2 | ReconciliationDecision
 
 Represents a decision recorded by an analyst about the association between an observation and an asset.
 
@@ -223,9 +223,9 @@ The database prevents a decision from directly referencing itself. This constrai
 
 Automated assessments and human decisions remain in separate structures.
 
-## 5. Vulnerabilities
+## 5 | Vulnerabilities
 
-### 5.1. Vulnerability
+### 5.1 | Vulnerability
 
 Represents a vulnerability identified by a source.
 
@@ -246,7 +246,7 @@ The `cve_id` has a uniqueness constraint only when populated. Records without a 
 
 The identification strategy for vulnerabilities without a CVE will depend on the formats and identifiers provided by the sources.
 
-### 5.2. VulnerabilityOccurrence
+### 5.2 | VulnerabilityOccurrence
 
 Represents the detection of a vulnerability in an asset observation.
 
@@ -262,9 +262,9 @@ Each occurrence associates one vulnerability with one observation. The scan exec
 
 Occurrence history must be preserved to support recurrence analysis and remediation verification.
 
-## 6. Findings and evidence
+## 6 | Findings and evidence
 
-### 6.1. Finding
+### 6.1 | Finding
 
 Represents an inconsistency or situation identified during an investigation.
 
@@ -314,7 +314,7 @@ Resolution and dismissal timestamps must be consistent with the finding status:
 
 The current model does not include a confidence score or an implemented status history table. A `FindingTransition` entity is planned to record the initial state and subsequent status changes.
 
-### 6.2. FindingObservation
+### 6.2 | FindingObservation
 
 The relationship between findings and observations is implemented through the `finding_observations` association table.
 
@@ -332,11 +332,11 @@ The relationship is many-to-many:
 
 The table has no separate identifier, timestamp, justification, or field to classify the individual role of the evidence. It only establishes the relationship between a finding and an observation.
 
-### 6.3. FindingTransition
+### 6.3 | FindingTransition
 
 A dedicated entity for finding status history is planned. Its fields and behavior are described in section 8.6.
 
-## 7. Diagram of implemented entities
+## 7 | Diagram of implemented entities
 
 The diagram presents the tables currently in the database, their main attributes, data types, and relationships.
 
@@ -482,11 +482,11 @@ Optional fields are shown in the diagram without an individual nullability indic
 
 The foreign keys in the finding and finding-evidence relationships use `ON DELETE RESTRICT`, preserving related records and preventing deletions that could compromise their history. Findings do not have a direct foreign key to `Vulnerability` or `VulnerabilityOccurrence`; vulnerability evidence is associated through `AssetObservation`, which can also be related to vulnerability occurrences.
 
-## 8. Planned entities
+## 8 | Planned entities
 
 The entities in this section do not yet have implemented models or migrations. They represent structures planned for later stages of the project.
 
-### 8.1. Investigation
+### 8.1 | Investigation
 
 Will represent an investigation that brings together related findings.
 
@@ -499,7 +499,7 @@ Initially planned fields:
 - `created_at`
 - `updated_at`
 
-### 8.2. InvestigationFinding
+### 8.2 | InvestigationFinding
 
 Will represent the association between investigations and findings, allowing an investigation to include multiple findings and a finding to participate in more than one investigation.
 
@@ -508,7 +508,7 @@ Initially planned fields:
 - `investigation_id`
 - `finding_id`
 
-### 8.3. RemediationRecord
+### 8.3 | RemediationRecord
 
 Will represent a remediation action related to an asset and a vulnerability.
 
@@ -530,7 +530,7 @@ Initially planned statuses:
 - `validated`
 - `rejected`
 
-### 8.4. RemediationEvidence
+### 8.4 | RemediationEvidence
 
 Will represent observations used as evidence for a remediation action.
 
@@ -542,7 +542,7 @@ Initially planned fields:
 - `evidence_role`
 - `created_at`
 
-### 8.5. RemediationStatusHistory
+### 8.5 | RemediationStatusHistory
 
 Will represent the history of remediation status changes.
 
@@ -557,7 +557,7 @@ Initially planned fields:
 
 When a vulnerability is detected again after a remediation has been validated, a new occurrence must be recorded. Previous history will not be erased.
 
-### 8.6. FindingTransition
+### 8.6 | FindingTransition
 
 Will represent the history of status changes for a finding.
 
@@ -577,7 +577,7 @@ The `source` field will identify whether the transition was generated by the sys
 
 The transition history is not implemented in the database yet.
 
-### 8.7. Diagram of planned entities
+### 8.7 | Diagram of planned entities
 
 ```mermaid id="c8k2vp"
 erDiagram
@@ -645,9 +645,9 @@ erDiagram
 
 This diagram represents only the planned conceptual structure. It does not indicate tables currently present in the database.
 
-## 9. Integrity and history preservation
+## 9 | Integrity and history preservation
 
-### 9.1. Implemented guarantees
+### 9.1 | Implemented guarantees
 
 The database currently enforces the following integrity rules:
 
@@ -664,7 +664,7 @@ The database currently enforces the following integrity rules:
 - A finding cannot directly reference itself as its recurrence
 - Vulnerability occurrences are preserved individually
 
-### 9.2. Planned guarantees
+### 9.2 | Planned guarantees
 
 The following rules still depend on the implementation of planned structures and workflows:
 
@@ -674,7 +674,7 @@ The following rules still depend on the implementation of planned structures and
 - Remediation status changes must have a dedicated history
 - The immutability of historical transition records must be enforced by the persistence layer
 
-## 10. Open items
+## 10 | Open items
 
 Some definitions depend on the implementation of upcoming workflows:
 

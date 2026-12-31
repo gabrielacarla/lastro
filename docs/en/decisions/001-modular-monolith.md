@@ -19,3 +19,5 @@ Adopt a modular monolith with a FastAPI API. The modules will share the same pro
 - Extracting independent services is not part of the initial design
 
 Modularity will be applied to the code, not to the infrastructure.
+
+<sub>LASTRO | TECHNICAL DOCUMENTATION | ARCHITECTURAL DECISIONS | 0.1</sub>

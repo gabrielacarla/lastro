@@ -1,8 +1,8 @@
-﻿# LASTRO
+# Lastro
 ### Modelo de dados
 `DOCUMENTAÇÃO` | `MODELO DE DADOS` | `VERSÃO 0.7`
 
-## 1. Visão geral
+## 1 | Visão geral
 
 O modelo de dados do Lastro separa quatro conceitos principais:
 
@@ -15,9 +15,9 @@ Essa separação permite preservar o histórico das fontes e das observações s
 
 Este documento distingue as estruturas já implementadas no banco de dados das entidades que permanecem planejadas.
 
-## 2. Fontes de dados e coletas
+## 2 | Fontes de dados e coletas
 
-### 2.1. DataSource
+### 2.1 | DataSource
 
 Representa uma fonte de informações utilizada pelo Lastro.
 
@@ -41,7 +41,7 @@ Tipos de fonte disponíveis:
 
 Uma fonte pode possuir várias importações, execuções de coleta e observações.
 
-### 2.2. ScanExecution
+### 2.2 | ScanExecution
 
 Representa uma execução de coleta associada a uma fonte.
 
@@ -65,7 +65,7 @@ Uma execução pertence a uma única fonte e pode estar associada a várias impo
 
 O escopo é armazenado como JSONB. Sua estrutura detalhada ainda depende da implementação dos cenários de comparação. A ausência de um registro só poderá ser interpretada considerando a cobertura e o escopo da coleta.
 
-### 2.3. ImportBatch
+### 2.3 | ImportBatch
 
 Representa a importação de um arquivo recebido de uma fonte.
 
@@ -94,9 +94,9 @@ Uma importação pertence a uma fonte e pode estar associada a uma execução de
 
 O hash do arquivo possui um índice não exclusivo no banco. A existência desse índice não estabelece uma restrição de unicidade.
 
-## 3. Ativos e observações
+## 3 | Ativos e observações
 
-### 3.1. Asset
+### 3.1 | Asset
 
 Representa a identidade lógica de um ativo.
 
@@ -112,7 +112,7 @@ O ativo não possui uma relação direta com `AssetObservation`. Sua associaçã
 
 Os atributos técnicos observados não devem ser tratados como propriedades permanentes do ativo sem considerar a fonte e o momento da coleta.
 
-### 3.2. AssetObservation
+### 3.2 | AssetObservation
 
 Representa um registro recebido de uma fonte externa.
 
@@ -144,9 +144,9 @@ A impressão digital auxilia na identificação de registros repetidos dentro do
 
 Os dados originais são preservados em `raw_data`, independentemente da normalização aplicada aos campos conhecidos.
 
-## 4. Reconciliação de ativos
+## 4 | Reconciliação de ativos
 
-### 4.1. ReconciliationAssessment
+### 4.1 | ReconciliationAssessment
 
 Representa uma avaliação automática da possível correspondência entre uma observação e um ativo candidato.
 
@@ -192,7 +192,7 @@ O campo `candidate_observation_id` é opcional para preservar avaliações hist�
 
 A classificação `confirmed` representa o resultado da avaliação automática. Ela não equivale a uma decisão humana e não estabelece, por si só, uma associação definitiva entre observação e ativo.
 
-### 4.2. ReconciliationDecision
+### 4.2 | ReconciliationDecision
 
 Representa uma decisão registrada pelo analista sobre a associação entre uma observação e um ativo.
 
@@ -223,9 +223,9 @@ O banco impede que uma decisão aponte diretamente para si mesma. Essa restriç�
 
 As avaliações automáticas e as decisões humanas permanecem em estruturas separadas.
 
-## 5. Vulnerabilidades
+## 5 | Vulnerabilidades
 
-### 5.1. Vulnerability
+### 5.1 | Vulnerability
 
 Representa uma vulnerabilidade identificada por uma fonte.
 
@@ -246,7 +246,7 @@ O `cve_id` possui uma restrição de unicidade apenas quando preenchido. Registr
 
 A estratégia de identificação de vulnerabilidades sem CVE dependerá dos formatos e identificadores fornecidos pelas fontes.
 
-### 5.2. VulnerabilityOccurrence
+### 5.2 | VulnerabilityOccurrence
 
 Representa a detecção de uma vulnerabilidade em uma observação de ativo.
 
@@ -262,9 +262,9 @@ Cada ocorrência associa uma vulnerabilidade a uma observação. A execução de
 
 O histórico de ocorrências deve ser preservado para permitir a análise de recorrência e a verificação de remediações.
 
-## 6. Achados e evidências
+## 6 | Achados e evidências
 
-### 6.1. Finding
+### 6.1 | Finding
 
 Representa uma inconsistência ou situação identificada durante a investigação.
 
@@ -314,7 +314,7 @@ As datas de resolução e descarte devem ser coerentes com o estado:
 
 O modelo atual não possui pontuação de confiança nem uma tabela específica de histórico de mudanças de status.
 
-### 6.2. FindingObservation
+### 6.2 | FindingObservation
 
 A relação entre achados e observações é implementada pela tabela associativa `finding_observations`.
 
@@ -334,11 +334,11 @@ A tabela não possui identificador próprio nem campos para registrar o momento 
 
 Um achado não possui uma chave estrangeira direta para `Vulnerability` ou `VulnerabilityOccurrence`. Sua evidência é associada por meio de `AssetObservation`; uma observação, por sua vez, pode estar relacionada a uma ocorrência de vulnerabilidade.
 
-### 6.3. FindingTransition
+### 6.3 | FindingTransition
 
 A entidade planejada para registrar o histórico de transições de estado dos achados. Seus campos e comportamento estão descritos na seção 8.6.
 
-## 7. Diagrama das entidades implementadas
+## 7 | Diagrama das entidades implementadas
 
 O diagrama apresenta as tabelas existentes no banco de dados, seus principais atributos, tipos e relacionamentos.
 
@@ -484,11 +484,11 @@ Os campos opcionais aparecem no diagrama sem uma indicação individual de nulab
 
 As chaves estrangeiras utilizam `ON DELETE RESTRICT`, preservando os registros relacionados e impedindo exclusões que comprometam o histórico.
 
-## 8. Entidades planejadas
+## 8 | Entidades planejadas
 
 As entidades desta seção ainda não possuem modelos e migrações implementados. Elas representam estruturas previstas para etapas posteriores do projeto.
 
-### 8.1. Investigation
+### 8.1 | Investigation
 
 Representará uma investigação que reúne achados relacionados.
 
@@ -501,7 +501,7 @@ Campos inicialmente previstos:
 - `created_at`
 - `updated_at`
 
-### 8.2. InvestigationFinding
+### 8.2 | InvestigationFinding
 
 Representará a associação entre investigações e achados, permitindo que uma investigação reúna vários achados e que um achado participe de mais de uma investigação.
 
@@ -510,7 +510,7 @@ Campos inicialmente previstos:
 - `investigation_id`
 - `finding_id`
 
-### 8.3. RemediationRecord
+### 8.3 | RemediationRecord
 
 Representará uma ação de remediação relacionada a um ativo e a uma vulnerabilidade.
 
@@ -532,7 +532,7 @@ Estados inicialmente previstos:
 - `validated`
 - `rejected`
 
-### 8.4. RemediationEvidence
+### 8.4 | RemediationEvidence
 
 Representará as observações utilizadas como evidência de uma ação de remediação.
 
@@ -544,7 +544,7 @@ Campos inicialmente previstos:
 - `evidence_role`
 - `created_at`
 
-### 8.5. RemediationStatusHistory
+### 8.5 | RemediationStatusHistory
 
 Representará o histórico das alterações de estado de uma remediação.
 
@@ -559,7 +559,7 @@ Campos inicialmente previstos:
 
 Quando uma vulnerabilidade voltar a ser detectada após uma remediação validada, uma nova ocorrência deverá ser registrada. O histórico anterior não será apagado.
 
-### 8.6. FindingTransition
+### 8.6 | FindingTransition
 
 Representará o histórico das transições de estado de um achado, preservando a sequência de mudanças e suas justificativas.
 
@@ -577,7 +577,7 @@ O campo `previous_status` será nulo no evento inicial, que registra a criação
 
 A entidade ainda não está implementada. A estrutura definitiva, incluindo as garantias técnicas de imutabilidade do histórico, dependerá de uma decisão posterior.
 
-### 8.7. Diagrama das entidades planejadas
+### 8.7 | Diagrama das entidades planejadas
 
 ```mermaid
 erDiagram
@@ -645,9 +645,9 @@ erDiagram
 
 O diagrama representa apenas a estrutura conceitual planejada. Ele não indica tabelas existentes no banco atual.
 
-## 9. Integridade e preservação do histórico
+## 9 | Integridade e preservação do histórico
 
-### 9.1. Garantias implementadas
+### 9.1 | Garantias implementadas
 
 As estruturas existentes no banco de dados adotam as seguintes regras:
 
@@ -664,7 +664,7 @@ As estruturas existentes no banco de dados adotam as seguintes regras:
 - A autorreferência direta de um achado recorrente é impedida
 - Ocorrências de vulnerabilidades são preservadas individualmente
 
-### 9.2. Garantias ainda planejadas
+### 9.2 | Garantias ainda planejadas
 
 As seguintes necessidades dependem de estruturas ou definições que ainda não foram implementadas:
 
@@ -678,7 +678,7 @@ As seguintes necessidades dependem de estruturas ou definições que ainda não 
 
 A existência de uma regra documentada nesta seção não significa que ela já esteja protegida por uma constraint ou mecanismo específico do banco de dados.
 
-## 10. Pontos em aberto
+## 10 | Pontos em aberto
 
 Algumas definições dependem da implementação dos próximos fluxos:
 

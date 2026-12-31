@@ -19,3 +19,5 @@ Adotar um monólito modular com API FastAPI. Os módulos compartilharão o proce
 - Extração de serviços independentes não faz parte do desenho inicial
 
 A modularidade será aplicada ao código, não à infraestrutura.
+
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | DECISÕES ARQUITETURAIS | 0.1</sub>

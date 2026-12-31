@@ -1,4 +1,4 @@
-# LASTRO
+﻿# Lastro
 ### Fluxo de investigação
 
 `DOCUMENTAÇÃO` | `FLUXO DE INVESTIGAÇÃO` | `VERSÃO 0.5`

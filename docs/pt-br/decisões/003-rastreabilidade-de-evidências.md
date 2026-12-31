@@ -17,3 +17,5 @@ Manter observações imutáveis como registros de origem e relacioná-las a ocor
 - O modelo terá tabelas de associação e histórico
 - Exclusões precisarão respeitar relações históricas
 - Descrições e anotações complementam, mas não substituem, referências de origem
+
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | DECISÕES ARQUITETURAIS | 0.1</sub>

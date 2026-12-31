@@ -1,6 +1,6 @@
-# LASTRO
+# Lastro
 
-**Versão em português:** [Leia este README em português](README.md)
+**Portuguese version:** [Read this README in Portuguese](README.md)
 
 Lastro is a local tool for investigating inconsistencies across inventory records, CMDBs, and discovery and security tools.
 
@@ -52,67 +52,101 @@ JSON import and remediation tracking are also planned.
 
 **Local infrastructure:** Docker and Docker Compose
 
-**Planned front-end:** React, TypeScript, and Vite
+**Front-end:** React, TypeScript, and Vite
 
-**Testing:** Pytest and Vitest
+**Testing:** Pytest
 
 ## Local setup
 
-The environment uses Docker Compose to start the API and PostgreSQL.
+Docker Compose starts the API and PostgreSQL.
 
 Create your `.env` file from the example:
 
-```powershell
-Copy-Item .env.example .env
-```
+`Copy-Item .env.example .env`
 
 Start the services:
 
-```powershell
-docker compose up --build -d
-```
+`docker compose up --build -d`
 
 Apply database migrations:
 
-```powershell
-docker compose exec api alembic upgrade head
-```
+`docker compose exec api alembic upgrade head`
 
-The interactive API documentation will be available at:
+API documentation: http://localhost:8000/docs
 
-http://localhost:8000/docs
+API health: http://localhost:8000/health
 
-Check the API health:
+Database health: http://localhost:8000/health/database
 
-http://localhost:8000/health
+Run the back-end tests:
 
-Check the database connection:
+`docker compose exec api python -m pytest -v`
 
-http://localhost:8000/health/database
+### Front-end
 
-Run the tests:
+In a separate terminal, navigate to the frontend directory:
 
-```powershell
-docker compose exec api python -m pytest -v
-```
+`cd frontend`
+
+Install dependencies:
+
+`npm install`
+
+Start the development server:
+
+`npm run dev`
+
+The interface will be available at http://localhost:5173.
+
+During development, the Vite proxy forwards `/findings` requests to the API at `http://localhost:8000`.
+
+Check the code and production build:
+
+`npm run lint`
+
+`npm run build`
 
 ## Structure
 
 ```text
 lastro/
+├── .github/
 ├── backend/
 │   ├── alembic/
 │   │   └── versions/
 │   ├── app/
 │   │   ├── models/
 │   │   ├── routers/
-│   │   └── services/
-│   └── tests/
+│   │   ├── services/
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   └── main.py
+│   ├── tests/
+│   ├── Dockerfile
+│   ├── alembic.ini
+│   └── requirements.txt
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── i18n/
+│   │   ├── App.tsx
+│   │   ├── App.css
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── package.json
+│   └── vite.config.ts
 ├── data/
 │   └── samples/
-└── docs/
-    ├── en/
-    └── pt-br/
+├── docs/
+│   ├── en/
+│   └── pt-br/
+├── compose.yaml
+├── .env.example
+├── LICENSE
+├── README.en.md
+└── README.md
 ```
 
 ## Sample data

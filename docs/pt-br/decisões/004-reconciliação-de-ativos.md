@@ -30,3 +30,5 @@ Decisões substituídas deverão permanecer no histórico, sem continuar sendo c
 - Avaliações automáticas não serão tratadas como fatos ou decisões humanas
 - Critérios de correspondência precisarão ser validados com dados representativos
 - A comparação e a geração automática de avaliações estão integradas à importação CSV para observações válidas que atendam aos critérios de correspondência
+
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | DECISÕES ARQUITETURAIS | 0.3</sub>

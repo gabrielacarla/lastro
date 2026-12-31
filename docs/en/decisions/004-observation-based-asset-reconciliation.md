@@ -30,3 +30,5 @@ Superseded decisions must remain in the history without continuing to be conside
 - Automated assessments will not be treated as facts or human decisions
 - Matching criteria must be validated using representative data
 - Observation comparison and automated assessment generation are integrated into CSV import for valid observations that meet the matching criteria
+
+<sub>LASTRO | TECHNICAL DOCUMENTATION | ARCHITECTURAL DECISIONS | 0.3</sub>

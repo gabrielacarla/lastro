@@ -17,3 +17,5 @@ Utilizar PostgreSQL como banco principal, SQLAlchemy como ORM e Alembic para mig
 - JSONB para preservar estruturas de origem variáveis
 - Necessidade de testar recursos específicos do PostgreSQL no próprio banco
 - Não será introduzido outro banco na primeira versão
+
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | DECISÕES ARQUITETURAIS | 0.1</sub>

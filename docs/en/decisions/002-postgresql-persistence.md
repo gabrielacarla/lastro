@@ -17,3 +17,5 @@ Use PostgreSQL as the primary database, SQLAlchemy as the ORM, and Alembic for m
 - JSONB to preserve variable source structures
 - Need to test PostgreSQL-specific features against PostgreSQL itself
 - No additional database will be introduced in the first version
+
+<sub>LASTRO | TECHNICAL DOCUMENTATION | ARCHITECTURAL DECISIONS | 0.1</sub>

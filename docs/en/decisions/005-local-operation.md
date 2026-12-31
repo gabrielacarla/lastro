@@ -17,3 +17,5 @@ Run Lastro locally on Windows or Linux, using Docker Compose for the API and Pos
 - No authentication or user management in the first version
 - External integrations will be complementary and must not prevent the use of local data
 - Security and authorization for any scan remain the operator's responsibility
+
+<sub>LASTRO | TECHNICAL DOCUMENTATION | ARCHITECTURAL DECISIONS | 0.1</sub>

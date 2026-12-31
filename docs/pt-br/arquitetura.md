@@ -1,4 +1,4 @@
-# LASTRO
+﻿# Lastro
 ### Arquitetura da aplicação
 
 `DOCUMENTAÇÃO` | `ARQUITETURA` | `VERSÃO 0.3`

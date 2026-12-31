@@ -1,4 +1,4 @@
-# LASTRO
+# Lastro
 
 **English version:** [Read this README in English](README.en.md)
 
@@ -52,9 +52,9 @@ A importação de JSON e o acompanhamento de remediações também permanecem pl
 
 **Infraestrutura local:** Docker e Docker Compose
 
-**Front-end planejado:** React, TypeScript e Vite
+**Front-end:** React, TypeScript e Vite
 
-**Testes:** Pytest e Vitest
+**Testes:** Pytest
 
 ## Execução local
 
@@ -62,57 +62,91 @@ O ambiente utiliza Docker Compose para iniciar a API e o PostgreSQL.
 
 Crie seu arquivo `.env` a partir do exemplo:
 
-```powershell
-Copy-Item .env.example .env
-```
+`Copy-Item .env.example .env`
 
 Inicie os serviços:
 
-```powershell
-docker compose up --build -d
-```
+`docker compose up --build -d`
 
-Aplique as migrações do banco de dados:
+Aplique as migrações:
 
-```powershell
-docker compose exec api alembic upgrade head
-```
+`docker compose exec api alembic upgrade head`
 
-A documentação interativa da API estará disponível em:
+Documentação da API: http://localhost:8000/docs
 
-http://localhost:8000/docs
+Saúde da API: http://localhost:8000/health
 
-Verifique a saúde da API:
+Saúde do banco de dados: http://localhost:8000/health/database
 
-http://localhost:8000/health
+Execute os testes do back-end:
 
-Verifique a conexão com o banco:
+`docker compose exec api python -m pytest -v`
 
-http://localhost:8000/health/database
+### Front-end
 
-Execute os testes:
+Em outro terminal, acesse o diretório do frontend:
 
-```powershell
-docker compose exec api python -m pytest -v
-```
+`cd frontend`
+
+Instale as dependências:
+
+`npm install`
+
+Inicie o servidor:
+
+`npm run dev`
+
+A interface estará disponível em http://localhost:5173.
+
+Durante o desenvolvimento, o proxy do Vite encaminha as requisições para `/findings` à API em `http://localhost:8000`.
+
+Verifique o código e a compilação de produção:
+
+`npm run lint`
+
+`npm run build`
 
 ## Estrutura
 
 ```text
 lastro/
+├── .github/
 ├── backend/
 │   ├── alembic/
 │   │   └── versions/
 │   ├── app/
 │   │   ├── models/
 │   │   ├── routers/
-│   │   └── services/
-│   └── tests/
+│   │   ├── services/
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   └── main.py
+│   ├── tests/
+│   ├── Dockerfile
+│   ├── alembic.ini
+│   └── requirements.txt
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── i18n/
+│   │   ├── App.tsx
+│   │   ├── App.css
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── package.json
+│   └── vite.config.ts
 ├── data/
 │   └── samples/
-└── docs/
-    ├── en/
-    └── pt-br/
+├── docs/
+│   ├── en/
+│   └── pt-br/
+├── compose.yaml
+├── .env.example
+├── LICENSE
+├── README.en.md
+└── README.md
 ```
 
 ## Dados de demonstração

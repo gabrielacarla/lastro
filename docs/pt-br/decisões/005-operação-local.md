@@ -17,3 +17,5 @@ Executar o Lastro localmente em Windows ou Linux, utilizando Docker Compose para
 - Não haverá autenticação ou gestão de usuários na primeira versão
 - Integrações externas serão complementares e não poderão impedir o uso dos dados locais
 - Segurança e autorização de qualquer varredura permanecem sob responsabilidade do operador
+
+<sub>LASTRO | DOCUMENTAÇÃO TÉCNICA | DECISÕES ARQUITETURAIS | 0.1</sub>

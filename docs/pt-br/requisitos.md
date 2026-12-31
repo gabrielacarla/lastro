@@ -1,4 +1,4 @@
-# LASTRO
+﻿# Lastro
 ### Requisitos e comportamento da aplicação
 
 > O registro mostra o que foi encontrado. O histórico ajuda a entender o que aconteceu.

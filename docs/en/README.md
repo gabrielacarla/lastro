@@ -2,7 +2,7 @@
 
 This folder contains the technical documentation for Lastro in English.
 
-## 1. Technical documentation
+## 1 | Technical documentation
 
 - [Architecture](architecture.md)
 - [Investigation flow](investigation-flow.md)
@@ -11,7 +11,7 @@ This folder contains the technical documentation for Lastro in English.
 - [Business rules](business-rules.md)
 - [Requirements](requirements.md)
 
-## 2. Architectural decisions
+## 2 | Architectural decisions
 
 - [001 | Modular monolith](decisions/001-modular-monolith.md)
 - [002 | PostgreSQL persistence](decisions/002-postgresql-persistence.md)

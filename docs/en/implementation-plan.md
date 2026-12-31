@@ -1,4 +1,4 @@
-# LASTRO
+﻿# Lastro
 ### Implementation Plan
 
 `DOCUMENTATION` | `IMPLEMENTATION PLAN` | `VERSION 0.4`
