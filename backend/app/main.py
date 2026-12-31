@@ -2,6 +2,7 @@
 from sqlalchemy import text
 
 from app.database import engine
+from app.routers.assets import router as assets_router
 from app.routers.findings import router as findings_router
 from app.routers.imports import router as imports_router
 from app.routers.reconciliation import router as reconciliation_router
@@ -13,6 +14,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.include_router(assets_router)
 app.include_router(imports_router)
 app.include_router(reconciliation_router)
 app.include_router(findings_router)

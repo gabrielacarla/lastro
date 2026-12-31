@@ -1,4 +1,4 @@
-﻿# LASTRO
+# Lastro
 ### Regras de negócio
 
 `DOCUMENTAÇÃO` | `REGRAS DE NEGÓCIO` | `VERSÃO 0.9`
@@ -62,6 +62,31 @@ A classificação automática não equivale à decisão do analista. Uma avalia�
 
 A decisão humana poderá ser `PENDING`, `CONFIRMED` ou `REJECTED`, sempre vinculada à observação e ao ativo candidato. Uma classificação de avaliação não criará nem finalizará uma decisão humana.
 
+### Cadastro de ativos
+
+O cadastro de um ativo será disponibilizado pela API:
+
+| Método | Endpoint | Responsabilidade |
+|---|---|---|
+| `POST` | `/assets` | Cadastrar um ativo |
+
+A criação aceita os seguintes campos opcionais:
+
+| Campo | Tipo | Limite | Descrição |
+|---|---|---|---|
+| `label` | string ou null | 255 caracteres | Nome ou identificação atribuída ao ativo |
+| `notes` | string ou null | 2.000 caracteres | Anotações sobre o ativo |
+
+Exemplo de requisição:
+
+    {
+      "label": "Servidor de aplicação",
+      "notes": "Ativo utilizado para testes da API."
+    }
+
+Uma criação bem-sucedida deverá retornar `201 Created`, com o identificador UUID do ativo, os campos informados e as datas de criação e atualização. Campos opcionais não informados serão retornados como `null`. Valores que excederem os limites definidos serão rejeitados com `422 Unprocessable Entity`.
+
+O cadastro cria somente a identidade lógica do ativo. Não estabelece associação automática com observações. Essa associação deverá ocorrer por meio do fluxo de decisões humanas de reconciliação.
 O fluxo de decisões será disponibilizado pela API de reconciliação:
 
 | Método | Endpoint | Responsabilidade |

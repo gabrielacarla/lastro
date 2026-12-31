@@ -1,4 +1,4 @@
-﻿# LASTRO
+# Lastro
 ### Business Rules
 
 `DOCUMENTATION` | `BUSINESS RULES` | `VERSION 0.9`
@@ -62,6 +62,31 @@ An automated classification is not equivalent to an analyst decision. An assessm
 
 A human decision may have the status `PENDING`, `CONFIRMED`, or `REJECTED`, and must always be linked to the observation and candidate asset. An assessment classification must not create or finalize a human decision.
 
+### Asset registration
+
+Asset registration is exposed through the API:
+
+| Method | Endpoint | Responsibility |
+|---|---|---|
+| `POST` | `/assets` | Register an asset |
+
+The request accepts the following optional fields:
+
+| Field | Type | Limit | Description |
+|---|---|---|---|
+| `label` | string or null | 255 characters | Name or identifier assigned to the asset |
+| `notes` | string or null | 2,000 characters | Notes about the asset |
+
+Request example:
+
+    {
+      "label": "Application server",
+      "notes": "Asset used for API testing."
+    }
+
+A successful creation must return `201 Created`, including the asset UUID, the submitted fields, and the creation and update timestamps. Optional fields that are not provided are returned as `null`. Values exceeding the defined limits are rejected with `422 Unprocessable Entity`.
+
+Registration creates only the logical identity of the asset. It does not automatically associate the asset with observations. Such associations must be established through the human reconciliation decision workflow.
 The decision workflow is exposed through the reconciliation API:
 
 | Method | Endpoint | Responsibility |
