@@ -335,7 +335,9 @@ def test_returns_existing_batch_when_file_is_reimported(
     )
 
     total_observations = db_session.scalar(
-        select(func.count(AssetObservation.id))
+        select(func.count(AssetObservation.id)).where(
+            AssetObservation.data_source_id == inventory_source.id
+        )
     )
 
     assert first_duplicate is False
@@ -369,7 +371,9 @@ def test_allows_same_file_as_a_new_collection(
     )
 
     total_observations = db_session.scalar(
-        select(func.count(AssetObservation.id))
+        select(func.count(AssetObservation.id)).where(
+            AssetObservation.data_source_id == inventory_source.id
+        )
     )
 
     assert duplicate is False
